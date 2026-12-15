@@ -279,7 +279,7 @@ La preparación puede demandar gran parte del esfuerzo. Después del despliegue 
 - IBM — CRISP-DM.
 - Git — documentación oficial de control de versiones.
 
-## 14. Plantilla para la próxima clase
+## 14. Plantilla reutilizable para futuras clases
 
 **Fecha y tema:**  
 **Conceptos nuevos:**  
@@ -288,3 +288,315 @@ La preparación puede demandar gran parte del esfuerzo. Después del despliegue 
 **Ejemplos importantes:**  
 **Dudas pendientes:**  
 **Correcciones o conexiones con clases anteriores:**  
+
+# Clase 2 — Conceptos clave en Ingeniería de Datos
+
+**Fecha:** no indicada en la presentación.
+
+**Fuentes:** presentación `Clase 2 -.pptx.pdf` (60 páginas) y notebook de práctica con archivos CSV.
+
+> **Idea central:** un pipeline vuelve repetible el recorrido desde los datos de origen hasta un resultado útil. La orquestación coordina sus pasos; ETL/ELT describe dónde se transforman; la arquitectura define dónde viven; y la gobernanza establece cómo se protegen y entienden.
+
+## 1. Pipeline, etapas y orquestación
+
+Un **pipeline de datos** es una secuencia automatizada que ingiere, procesa y entrega datos a un destino: un Data Lake, un Data Warehouse, una base de datos, una API o una aplicación analítica. Busca convertir datos dispersos o inconsistentes en información disponible y confiable.
+
+| Etapa | Qué ocurre | Ejemplo |
+|---|---|---|
+| Ingesta | Se extraen datos de archivos, APIs, bases o eventos | Copiar CSV de ventas desde Blob Storage |
+| Procesamiento | Se limpian, validan, relacionan y enriquecen | Comprobar cantidades y asociar productos |
+| Carga / salida | El resultado se guarda o se entrega a sus consumidores | Publicar ventas agregadas para Power BI |
+
+Las cargas pueden ser completas (**full**), incrementales o de tipo **upsert**. La decisión afecta rendimiento, costos, particionado y retención.
+
+### Orquestar no es transformar
+
+La **orquestación** programa y coordina las tareas: respeta dependencias, ejecuta en paralelo lo que no depende entre sí, controla fallos y facilita alertas y monitoreo. Un **DAG** (*Directed Acyclic Graph*) es un grafo dirigido sin ciclos: las flechas indican qué tarea debe terminar antes de iniciar otra.
+
+```mermaid
+flowchart LR
+    A[CSV / API] --> B[ADF: copiar a ADLS RAW]
+    B --> C[Databricks: validar y limpiar]
+    C -->|válidos| D[Silver: relacionar y estandarizar]
+    C -->|inválidos| Q[Cuarentena]
+    D --> E[Gold: resumir por tienda]
+    E --> F[Power BI]
+```
+
+La cuarentena es una salida deliberada para revisar registros rechazados, no un lugar donde descartarlos silenciosamente.
+
+**Automatización y triggers:**
+
+- **Por horario:** por ejemplo, ejecutar el proceso cada día a las 06:00.
+- **Por evento:** iniciar cuando llega un archivo o se produce un evento.
+- **Manual / on-demand:** ejecutar para una prueba, recuperación o depuración.
+
+La orquestación mejora trazabilidad, confiabilidad y mantenimiento. En **Azure Data Factory (ADF)**, un pipeline agrupa actividades, define dependencias, triggers y monitoreo. En **Airflow**, el DAG y las tareas se describen con Python. Cumplen funciones parecidas, pero no son el mismo producto.
+
+### Ejemplo de DAG en Airflow
+
+Esquema ilustrativo: las funciones de negocio se omiten; `>>` declara el orden, no ejecuta las tareas en el momento de definir el DAG.
+
+```python
+from datetime import datetime
+from airflow.sdk import DAG
+from airflow.providers.standard.operators.python import PythonOperator
+
+with DAG(
+    dag_id="ventas_diarias",
+    start_date=datetime(2025, 1, 1),
+    schedule="0 6 * * *",
+    catchup=False,
+) as dag:
+    extraer = PythonOperator(
+        task_id="extraer", python_callable=extraer_fn
+    )
+    transformar = PythonOperator(
+        task_id="transformar", python_callable=transformar_fn
+    )
+    cargar = PythonOperator(
+        task_id="cargar", python_callable=cargar_fn
+    )
+
+    extraer >> transformar >> cargar
+```
+
+En el curso, ADF es la herramienta de orquestación prevista en Azure. El notebook de Colab es una **maqueta didáctica**: ejecuta funciones manualmente para mostrar dependencias, pero no es Airflow ni ofrece por sí solo sus scheduler, reintentos y panel de monitoreo.
+
+## 2. BI tradicional y análisis OLAP
+
+El **BI tradicional** centraliza datos principalmente estructurados en bases relacionales y un Data Warehouse. Suele priorizar consistencia, control y reportes históricos; el modelado dimensional puede organizarse como esquema estrella o copo de nieve.
+
+Un **cubo OLAP** permite consultar medidas —por ejemplo, ventas— desde dimensiones como producto, tienda y tiempo:
+
+| Operación | Qué hace | Ejemplo |
+|---|---|---|
+| Drill-down | Baja a un detalle más fino | Año → mes → día |
+| Roll-up | Sube a un resumen | Día → mes |
+| Slice | Selecciona un valor de una dimensión | Ventas de la tienda T001 |
+| Dice | Filtra varios valores o dimensiones | Tiendas T001–T003 durante enero |
+
+El BI clásico sigue siendo útil para informes estables y controlados. Sus límites aparecen cuando se necesita cambiar modelos rígidos con rapidez, incorporar datos no estructurados, escalar grandes volúmenes o reducir el retraso de procesos exclusivamente batch. Las arquitecturas modernas amplían las opciones; no hacen que todo Data Warehouse deje de servir.
+
+## 3. ETL y ELT en la práctica
+
+| Enfoque | Orden | Dónde se transforma normalmente | Uso típico |
+|---|---|---|---|
+| ETL | Extraer → transformar → cargar | Antes de cargar, con un motor o herramienta ETL | Integrar y validar antes de escribir en el DW |
+| ELT | Extraer → cargar → transformar | Después de cargar, usando el motor de destino | Aprovechar cómputo cloud o distribuido |
+
+En ELT, primero se conserva el dato recibido en una zona cruda; luego se transforma dentro del destino, sin trasladarlo nuevamente a un motor intermedio. No hay una opción universal: pesan requisitos de calidad, seguridad, costos, volumen y latencia.
+
+### Del ejercicio de Colab a Azure
+
+La práctica compara dos caminos con archivos de ventas, tiendas y productos:
+
+1. **ETL con pandas:** leer CSV, conservar una copia RAW, validar y limpiar, relacionar tablas, calcular importes y guardar el resumen.
+2. **ELT con SQL:** cargar las tablas crudas en SQLite y ejecutar una consulta SQL para limpiar, unir y agregar dentro de la base.
+3. **Azure:** ADF mueve los datos desde Blob Storage / ADLS; la transformación puede ejecutarse con Databricks (PySpark o SQL) en las capas Bronze, Silver y Gold; el resultado se publica para análisis, por ejemplo, en Power BI o Azure SQL.
+
+SQLite y Colab se usan para aprender; no equivalen a un servicio cloud administrado ni a un entorno productivo.
+
+### Ejemplo didáctico de limpieza y agregación con pandas
+
+```python
+import pandas as pd
+
+ventas = pd.read_csv("Ventas_diarias.csv")
+tiendas = pd.read_csv("tiendas.csv")
+productos = pd.read_csv("Productos.csv")
+
+ventas_ok = ventas.loc[
+    (ventas["cantidad"] > 0)
+    & ventas["tienda_id"].isin(tiendas["tienda_id"])
+    & ventas["producto_id"].isin(productos["producto_id"])
+].copy()
+
+enriquecidas = (
+    ventas_ok
+    .merge(
+        tiendas[["tienda_id", "nombre_tienda"]],
+        on="tienda_id",
+        validate="many_to_one",
+    )
+    .merge(
+        productos[["producto_id", "categoria"]],
+        on="producto_id",
+        validate="many_to_one",
+    )
+)
+enriquecidas["importe"] = (
+    enriquecidas["cantidad"] * enriquecidas["precio_unitario"]
+)
+
+resumen = (
+    enriquecidas.groupby("tienda_id", as_index=False)["importe"]
+    .sum()
+    .sort_values("importe", ascending=False)
+)
+```
+
+El ejercicio agrega dos filas inválidas para practicar validaciones: una cantidad negativa y una referencia a un producto inexistente. La idea es separar los registros aceptados de los rechazados para poder revisarlos y explicar por qué falló cada regla.
+
+### Carga completa, incremental y upsert
+
+| Tipo | Comportamiento | Cuándo conviene |
+|---|---|---|
+| Full | Reemplaza el destino por una recarga completa | Conjuntos pequeños o reconstrucciones controladas |
+| Incremental | Incorpora solo registros nuevos desde un punto de corte | Fuentes grandes con cambios identificables |
+| Upsert | Actualiza si la clave existe; inserta si no existe | Registros que pueden llegar corregidos o repetidos |
+
+Un proceso incremental debería ser **idempotente**: repetir la misma ejecución no duplica datos ni cambia el resultado. `drop_duplicates()` sobre todas las columnas sirve solo como demostración; en producción dos ventas distintas pueden tener exactamente los mismos valores. Se necesita un identificador estable de la venta o una clave de negocio acordada.
+
+Ejemplo conceptual de `MERGE` en Delta Lake / Databricks. Requiere que el origen tenga un `venta_id` estable; el dataset de práctica no lo incluye, por lo que ese campo es ilustrativo:
+
+```sql
+MERGE INTO silver.ventas AS destino
+USING staging.ventas_validas AS origen
+ON destino.venta_id = origen.venta_id
+WHEN MATCHED THEN UPDATE SET
+  destino.cantidad = origen.cantidad,
+  destino.precio_unitario = origen.precio_unitario
+WHEN NOT MATCHED THEN INSERT (
+  venta_id, fecha, tienda_id, producto_id, cantidad, precio_unitario
+) VALUES (
+  origen.venta_id, origen.fecha, origen.tienda_id, origen.producto_id,
+  origen.cantidad, origen.precio_unitario
+);
+```
+
+## 4. Big Data, Data Lake, Data Warehouse y Lakehouse
+
+**Big Data** describe conjuntos cuyo volumen, velocidad o variedad hacen difícil procesarlos de forma eficiente con herramientas tradicionales. Las **3 V** del material son:
+
+- **Volumen:** gran cantidad de datos.
+- **Velocidad:** rapidez con la que se generan y deben procesarse.
+- **Variedad:** múltiples fuentes y formatos estructurados, semiestructurados o no estructurados.
+
+| Arquitectura | Datos y esquema | Fortaleza | Consideración |
+|---|---|---|---|
+| Data Warehouse | Principalmente estructurados; normalmente *schema-on-write* | Consultas y reportes gobernados sobre datos preparados | El esquema se define antes de cargar; el cambio requiere gestión |
+| Data Lake | Datos en varios formatos; suele aplicar *schema-on-read* | Flexibilidad y almacenamiento de grandes volúmenes | Sin organización y gobierno puede convertirse en un “data swamp” |
+| Lakehouse | Archivos de un lake con tablas y controles transaccionales | Combina exploración y analítica sobre el mismo almacenamiento | Requiere formatos y herramientas que implementen esos controles |
+
+*Schema-on-write* significa validar/definir estructura al escribir; *schema-on-read*, interpretar la estructura al leer. No son reglas absolutas de cada producto: una plataforma lakehouse puede imponer esquemas y controles sobre tablas concretas.
+
+### ACID y Delta Lake
+
+ACID describe garantías transaccionales:
+
+- **Atomicidad:** una transacción se completa entera o no se aplica.
+- **Consistencia:** se respetan las reglas y restricciones definidas.
+- **Aislamiento:** operaciones concurrentes no ven estados intermedios indebidos.
+- **Durabilidad:** lo confirmado persiste ante fallos.
+
+Archivos sueltos CSV o Parquet no brindan por sí mismos transacciones ACID. **Delta Lake** añade un registro transaccional y capacidades de tabla como escrituras controladas, `UPDATE` / `DELETE` / `MERGE` y consulta de versiones (*time travel*), según la operación y la configuración.
+
+## 5. Procesamiento batch y streaming
+
+| Batch | Streaming |
+|---|---|
+| Acumula datos y procesa un lote en un horario | Procesa eventos continuamente a medida que llegan |
+| Útil para cierres, reportes periódicos y cargas históricas | Útil cuando actuar tarde reduce el valor del resultado |
+| Más sencillo de operar en muchos casos | Requiere más monitoreo y control de estado y duplicados |
+
+Un flujo de streaming suele tener tres partes: **ingesta de eventos → procesamiento → almacenamiento o consumo**. La ingesta puede almacenar temporalmente eventos para desacoplar productores y consumidores; por eso “tiempo real” no implica que nunca haya buffering. La latencia real depende de la arquitectura y el SLA.
+
+### Ejemplo realista: alerta de fraude
+
+Una aplicación de pagos publica un evento sin datos de tarjeta:
+
+```json
+{
+  "event_id": "evt-demo-001",
+  "occurred_at": "2026-01-15T17:51:02Z",
+  "merchant_id": "T012",
+  "amount": 9500,
+  "currency": "ARS"
+}
+```
+
+1. **Azure Event Hubs** recibe y mantiene el flujo de eventos.
+2. **Azure Stream Analytics** o **Databricks Structured Streaming** aplica reglas o calcula señales de riesgo.
+3. Una regla puede derivar un caso para revisión y emitir una alerta; el resultado puede persistirse en una tabla Delta o exponerse a un tablero.
+
+Es un escenario ilustrativo, no un incidente ni una transacción real. Las decisiones automáticas de bloquear pagos necesitan controles del negocio y manejo de falsos positivos.
+
+En Azure, Event Hubs / IoT Hub cubren ingestión; Stream Analytics o Databricks procesan; ADLS/Delta puede conservar resultados; Power BI o una API los consume. Streaming aporta reacción rápida, pero agrega costo continuo, complejidad operativa, depuración y requisitos de observabilidad.
+
+## 6. Caso práctico de ventas: del CSV a un resultado analítico
+
+El paquete de práctica incluye `Ventas_diarias.csv`, `tiendas.csv`, `Productos.csv`, `Clientes.csv` y un notebook. Los CSV tienen campos personales de nombre y correo; **no se publican filas ni archivos originales**. Los números de abajo son únicamente agregados del ejercicio:
+
+| Comprobación | Resultado agregado |
+|---|---:|
+| Ventas del archivo inicial | 60 |
+| Clientes / tiendas / productos de referencia | 20 / 20 / 20 |
+| Rango de fechas | 2–30 de enero de 2025 |
+| Claves de tienda, producto y cliente presentes en sus tablas | 60 de 60 |
+| Unidades vendidas | 173 |
+| Suma de cantidad × precio unitario | 38.494 (la moneda no está especificada en los archivos) |
+| Mayor importe agregado por tienda | T012: 4.078 (mismas unidades monetarias del archivo) |
+
+**Cómo leerlo:** cada fila de ventas tiene códigos que se relacionan con las tablas de tiendas y productos. Después de validar cantidad positiva y claves existentes, se calcula `cantidad × precio_unitario` y se agrupa por tienda. El resultado responde “¿qué tienda vendió más?” sin exponer información de clientes.
+
+En el notebook se agregan aparte dos filas deliberadamente incorrectas para enseñar controles: una cantidad negativa y un producto inexistente. El ejercicio muestra 62 recibidas, 60 válidas y 2 rechazadas. Las rechazadas deben quedar identificadas para corrección, no desaparecer sin trazabilidad.
+
+### Cómo se lleva a una arquitectura Azure/Databricks
+
+```mermaid
+flowchart LR
+    A[CSV de ventas, tiendas y productos] --> B[ADLS Gen2: RAW]
+    B --> C[ADF: iniciar y coordinar]
+    C --> D[Databricks: validar y limpiar]
+    D -->|válidas| E[Delta Bronze / Silver]
+    D -->|inválidas| Q[Cuarentena y revisión]
+    E --> F[Gold: importe por tienda]
+    F --> G[Power BI]
+```
+
+El diagrama es una arquitectura de referencia para el ejercicio, no una infraestructura desplegada. En otra variante de ELT, ADF puede copiar los archivos crudos a Azure SQL Database y la transformación se ejecuta con SQL en esa base.
+
+## 7. Gobernanza, seguridad y privacidad
+
+La **gobernanza de datos** reúne políticas, procesos, estándares y tecnologías para que los datos sean confiables, entendibles, accesibles de forma controlada, trazables y tratados conforme a las normas aplicables. Es una responsabilidad continua, no un producto que se instala una vez.
+
+| Pilar | Pregunta | Ejemplos en el ecosistema Azure / Databricks |
+|---|---|---|
+| Catálogo y clasificación | ¿Qué datos existen y qué significan? | Microsoft Purview y Unity Catalog |
+| Acceso controlado | ¿Quién puede consultar qué? | Microsoft Entra ID, RBAC/ACL y permisos de Unity Catalog |
+| Trazabilidad | ¿De dónde viene este dato y qué lo transformó? | Linaje de Unity Catalog / Purview y monitoreo de ADF |
+| Calidad | ¿Cumple reglas verificables? | Validaciones en Databricks y tabla de cuarentena |
+| Seguridad y cumplimiento | ¿Cómo se protegen datos y credenciales? | Azure Key Vault para secretos, cifrado, mínimo privilegio y auditoría |
+
+**Ejemplo:** el equipo comercial puede necesitar totales de ventas, pero no correos ni otros datos personales. Se pueden publicar vistas agregadas con permisos limitados, documentar su definición y conservar linaje hasta la fuente. Las claves y contraseñas se guardan en un gestor de secretos, nunca en el notebook ni en GitHub.
+
+La presentación menciona RGPD, HIPAA, Ley 25.326 de Argentina e ISO/IEC 27001. La obligación concreta depende de los datos, el sector y la jurisdicción; este apunte no reemplaza una evaluación legal o de seguridad.
+
+## 8. Ventajas y trade-offs de las arquitecturas modernas
+
+**Ventajas:** escalabilidad horizontal y elasticidad; compatibilidad con analítica avanzada e IA/ML; menor latencia cuando el caso lo requiere; almacenamiento flexible; y más opciones de autoservicio.
+
+**Desafíos:** complejidad de integración y operación; necesidad de monitoreo y perfiles técnicos; costos cloud que deben medirse; gobierno de formatos diversos; y controles de acceso cuidadosos, especialmente para datos sensibles.
+
+La elección no es “moderno siempre gana”: se selecciona una arquitectura de acuerdo con los objetivos de negocio, el volumen, la latencia necesaria, el presupuesto, la capacidad operativa y los requisitos de seguridad.
+
+## 9. Resumen de la Clase 2
+
+- Un pipeline separa ingesta, procesamiento y salida; un orquestador administra orden, dependencias, horarios, fallos y monitoreo.
+- ADF es el orquestador usado en la ruta Azure del curso; Airflow se presenta como referencia y práctica conceptual.
+- ETL transforma antes de cargar; ELT carga primero y transforma en el destino.
+- Full, incremental y upsert son estrategias distintas de carga; la idempotencia requiere una clave estable y no se resuelve siempre eliminando filas idénticas.
+- Data Lake, Data Warehouse y Lakehouse atienden necesidades diferentes; Delta Lake agrega capacidades transaccionales a tablas sobre archivos.
+- Batch procesa por lotes; streaming procesa eventos continuos y exige observabilidad y control de costos.
+- La gobernanza conecta catálogo, calidad, permisos, linaje, protección y cumplimiento.
+
+## 10. Fuentes y bibliografía — Clase 2
+
+- Presentación ICARO: `Clase 2 -.pptx.pdf` (60 páginas).
+- Notebook de práctica `practica_clase.ipynb` y CSV de ventas, tiendas, productos y clientes compartidos con la clase; no se copian al repositorio público porque incluyen campos de nombre y correo.
+- D. Laney, “3D Data Management: Controlling Data Volume, Velocity, and Variety,” META Group, 2001.
+- W. H. Inmon, *Building the Data Warehouse*, 2.ª edición, Wiley, 1993.
+- Microsoft Learn y documentación de Azure Data Factory, Azure Event Hubs, Azure Stream Analytics, Azure Data Lake Storage y Azure Databricks.
+- Documentación oficial de Apache Airflow, Apache Spark Structured Streaming y Delta Lake.
+- Microsoft Purview y Unity Catalog — documentación de catálogo, permisos y linaje.

@@ -4,7 +4,9 @@ Repositorio personal para organizar y ampliar los apuntes del curso de Data Engi
 
 ## Contenido
 
-- [Clase 1 — Introducción a la Ingeniería de Datos](Apunte_Clase_1_Data_Engineering.md): conceptos fundamentales, almacenamiento, calidad, roles, pipelines, herramientas, metodologías y bibliografía.
+- [Apunte acumulativo del curso](Apunte_Clase_1_Data_Engineering.md):
+  - **Clase 1 — Introducción a la Ingeniería de Datos:** fundamentos, almacenamiento, calidad, roles, herramientas y metodologías.
+  - **Clase 2 — Conceptos clave en Ingeniería de Datos:** pipelines y orquestación, BI clásico, ETL/ELT, Big Data, Lakehouse, streaming y gobernanza.
 
 ## Cómo se organiza
 
@@ -12,7 +14,7 @@ Cada clase se agrega como una sección o archivo nuevo, con fecha, conceptos, ej
 
 ## Fuentes
 
-El apunte inicial se preparó a partir de la presentación ampliada de la Clase 1 de ICARO y de notas visuales complementarias. La bibliografía recomendada se encuentra al final del apunte.
+Los apuntes se preparan a partir de las presentaciones de ICARO, notas complementarias y ejercicios de clase. Los archivos fuente no se redistribuyen en este repositorio. La práctica de la Clase 2 contiene campos de nombres y correos; por privacidad, aquí solo se comparten resultados agregados y ejemplos sin datos personales.
 
 ## Licencia y uso
 
