@@ -600,3 +600,98 @@ La elección no es “moderno siempre gana”: se selecciona una arquitectura de
 - Microsoft Learn y documentación de Azure Data Factory, Azure Event Hubs, Azure Stream Analytics, Azure Data Lake Storage y Azure Databricks.
 - Documentación oficial de Apache Airflow, Apache Spark Structured Streaming y Delta Lake.
 - Microsoft Purview y Unity Catalog — documentación de catálogo, permisos y linaje.
+
+# Checkpoint — Herramientas en la nube
+
+Este checkpoint complementa los conceptos de la Clase 2; **no es una clase nueva**. La idea principal es que Azure y AWS ofrecen servicios con responsabilidades parecidas, aunque sus productos y límites no sean equivalentes uno a uno.
+
+## 1. De la práctica a Azure y AWS
+
+| Necesidad | En la práctica | Azure | AWS |
+|---|---|---|---|
+| Archivos y objetos | Archivos de trabajo en Colab | Azure Data Lake Storage / Blob Storage | Amazon S3 |
+| Base de datos relacional | SQLite | Azure SQL Database | Amazon RDS |
+| Transformación | pandas y SQL | Azure Databricks | AWS Glue |
+| Orquestación | Ejercicio que imita conceptos de Airflow | Azure Data Factory | Step Functions o MWAA |
+| Visualización | Gráfico en Python | Power BI | Amazon QuickSight |
+
+Es una comparación por **función**, no una equivalencia técnica exacta. Colab es un entorno de notebooks y cómputo, no un almacenamiento de objetos como ADLS o S3. SQLite es una base embebida de práctica; RDS es un servicio administrado que puede alojar distintos motores relacionales. AWS Step Functions coordina flujos de trabajo; MWAA es Airflow administrado por AWS.
+
+### Cómo pensar los servicios de Azure
+
+- **Data Lake / ADLS:** depósito para archivos de distintos formatos, incluidos datos crudos.
+- **Databricks:** taller para limpiar, transformar y analizar datos con Python, Spark y SQL.
+- **Data Factory:** director que mueve datos y coordina cuándo y en qué orden corren las tareas.
+- **Azure SQL Database:** base relacional administrada para organizar datos en tablas y consultarlos.
+- **Power BI:** capa para comunicar resultados mediante informes y tableros.
+
+En una arquitectura frecuente, Data Factory coordina la ingesta y Databricks trabaja con las transformaciones; no son herramientas intercambiables.
+
+## 2. ETL y ELT: elegir dónde transformar
+
+La diferencia clave es el orden y el lugar de la transformación:
+
+- **ETL:** extraer → transformar → cargar los datos preparados al destino.
+- **ELT:** extraer → cargar los datos originales → transformar dentro del destino.
+
+La analogía del material: en ETL se lava la fruta antes de guardarla; en ELT se guarda primero y se lava cuando se va a usar. Ambos enfoques pueden producir la misma respuesta —por ejemplo, qué tienda vendió más—; se elige según volumen, costos, calidad, seguridad y herramientas disponibles. La comparación detallada y sus ejemplos están en la sección de ETL/ELT de la Clase 2.
+
+## 3. Notebooks, ejecución y archivos en Colab
+
+Jupyter Notebook combina texto y celdas de código que se ejecutan por separado. Google Colab ofrece este estilo de trabajo desde el navegador; **Shift + Enter** ejecuta la celda seleccionada.
+
+Los archivos que se suben al panel de Colab quedan en el sistema de archivos temporal del entorno. El notebook no los contiene automáticamente, y al reiniciar o cambiar el runtime puede ser necesario volver a subirlos. Para encontrar un `FileNotFoundError`:
+
+1. Comprueba en el panel **Archivos** que el CSV está cargado.
+2. Verifica el directorio y el nombre exacto: `Ventas_diarias.csv` no es lo mismo que `ventas_diarias.csv`.
+3. Usa la ruta correcta si los archivos están dentro de una carpeta; para persistencia, guarda el material en Google Drive y monta Drive.
+
+Codespaces y Docker también pueden servir para practicar Airflow, pero requieren configuración y recursos de cómputo. El notebook que imita Airflow en la práctica no instala ni ejecuta un servicio real de Airflow.
+
+## 4. APIs: obtener datos desde un servicio
+
+Una **API** permite que un programa solicite datos a otro servicio. A menudo la respuesta llega como **JSON**, que Python puede convertir en diccionarios y listas. Ejemplos citados en la presentación:
+
+- [DolarAPI](https://dolarapi.com/v1/dolares): cotizaciones.
+- [Georef Argentina](https://apis.datos.gob.ar/georef/api/provincias): provincias.
+- [PokéAPI](https://pokeapi.co/api/v2/pokemon/pikachu): datos de Pokémon.
+- [JSONPlaceholder](https://jsonplaceholder.typicode.com/users): datos ficticios para pruebas.
+
+Ejemplo mínimo de ingesta desde Georef:
+
+```python
+import requests
+
+url = "https://apis.datos.gob.ar/georef/api/provincias"
+respuesta = requests.get(url, timeout=30)
+respuesta.raise_for_status()
+
+provincias = respuesta.json()["provincias"]
+print(provincias[0])
+```
+
+En un pipeline, la respuesta JSON puede validarse y convertirse a una tabla antes de guardarla en ADLS, una base de datos u otro destino. En producción, agrega manejo de errores, reintentos y controles de calidad. Si la API requiere una clave, guárdala en un gestor de secretos —por ejemplo, Azure Key Vault— y nunca en el notebook ni en GitHub.
+
+## 5. Costos: revisar antes de desplegar
+
+La presentación distingue herramientas gratuitas, planes gratuitos con límites y servicios cloud de pago por uso. Estas categorías son una guía conceptual, **no precios vigentes**:
+
+| Tipo de herramienta | Consideración |
+|---|---|
+| Python, SQLite y Airflow | El software puede ser gratuito; Airflow igualmente necesita infraestructura y operación. |
+| Colab, GitHub y Codespaces | Los planes gratuitos tienen límites; el uso adicional puede tener costo. |
+| Power BI Desktop | Crear informes en Desktop puede ser gratuito; compartirlos en la nube puede requerir licencia. |
+| Data Lake, Data Factory y Azure SQL | Se factura según servicios y recursos utilizados; pueden existir créditos o ofertas con condiciones. |
+| Databricks y MWAA | Revisar cómputo, almacenamiento y tiempo encendido; un servicio administrado puede seguir generando cargos mientras está activo. |
+
+El material menciona una prueba de Databricks de 14 días; su disponibilidad, alcance y exclusiones pueden cambiar. Antes de probar servicios, consulta el precio y las condiciones actuales de cada proveedor, configura presupuestos/alertas y apaga o elimina recursos que ya no uses.
+
+## 6. Resumen del checkpoint
+
+- Servicios distintos pueden resolver necesidades similares; compara responsabilidades y no solo nombres.
+- En Azure, Data Factory coordina y Databricks transforma; ADLS guarda archivos y Power BI presenta resultados.
+- Colab sirve para practicar, pero sus archivos de runtime son temporales y sus rutas deben verificarse.
+- Las APIs entregan datos estructurados —frecuentemente JSON—; protege las claves y controla errores.
+- “Gratis” no siempre significa costo operativo cero; revisa límites, licencias, cómputo y condiciones vigentes.
+
+**Fuente:** presentación ICARO `Herramientas en la nube.pptx.pdf` (7 páginas).

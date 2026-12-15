@@ -7,10 +7,11 @@ Repositorio personal para organizar y ampliar los apuntes del curso de Data Engi
 - [Apunte acumulativo del curso](Apunte_Clase_1_Data_Engineering.md):
   - **Clase 1 — Introducción a la Ingeniería de Datos:** fundamentos, almacenamiento, calidad, roles, herramientas y metodologías.
   - **Clase 2 — Conceptos clave en Ingeniería de Datos:** pipelines y orquestación, BI clásico, ETL/ELT, Big Data, Lakehouse, streaming y gobernanza.
+  - **Checkpoint — Herramientas en la nube:** equivalencias entre herramientas de práctica, Azure y AWS; costos, Colab y APIs.
 
 ## Cómo se organiza
 
-Cada clase se agrega como una sección o archivo nuevo, con fecha, conceptos, ejemplos, ejercicios y dudas pendientes. Las referencias a presentaciones identifican el material de origen; los archivos fuente no se redistribuyen en este repositorio.
+Cada clase se agrega como una sección o archivo nuevo; los checkpoints complementan los temas sin contarse como una clase adicional. Las referencias a presentaciones identifican el material de origen; los archivos fuente no se redistribuyen en este repositorio.
 
 ## Fuentes
 
