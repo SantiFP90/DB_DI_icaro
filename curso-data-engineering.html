@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Curso práctico de ingeniería de datos: fundamentos, pipelines, arquitectura, gobierno y herramientas cloud.">
+  <title>Curso de ingeniería de datos | Guía de estudio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" onload="document.documentElement.dataset.icons='ready'">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" defer onload="window.hljs && window.hljs.highlightAll()"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #fff;
+      --surface: #f6f8fa;
+      --surface-strong: #eef2f6;
+      --text: #1f2328;
+      --muted: #59636e;
+      --border: #d1d9e0;
+      --link: #0969da;
+      --accent: #8250df;
+      --accent-soft: #fbefff;
+      --success: #1a7f37;
+      --success-bg: #dafbe1;
+      --warning: #9a6700;
+      --warning-bg: #fff8c5;
+      --code: #f6f8fa;
+      --shadow: 0 1px 3px #1f23281a;
+      --sidebar: 268px;
+      font-family: "DM Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --page: #0d1117;
+      --surface: #161b22;
+      --surface-strong: #21262d;
+      --text: #e6edf3;
+      --muted: #9da7b3;
+      --border: #30363d;
+      --link: #4493f8;
+      --accent: #d2a8ff;
+      --accent-soft: #251b36;
+      --success: #3fb950;
+      --success-bg: #12261e;
+      --warning: #d29922;
+      --warning-bg: #2b230b;
+      --code: #161b22;
+      --shadow: 0 1px 3px #0005;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+    body { margin: 0; background: var(--page); color: var(--text); line-height: 1.65; }
+    a { color: var(--link); text-decoration-thickness: .08em; text-underline-offset: .18em; }
+    a:hover { text-decoration-thickness: .13em; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    button, input, textarea, select { font: inherit; }
+    button { color: inherit; }
+    h1, h2, h3, h4, .brand { font-family: Manrope, "DM Sans", ui-sans-serif, system-ui, sans-serif; }
+    code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    code { padding: .12em .35em; border-radius: 5px; background: var(--surface-strong); font-size: .9em; }
+    pre { overflow: auto; padding: 1rem; border: 1px solid var(--border); border-radius: 8px; background: var(--code); line-height: 1.55; }
+    pre code { padding: 0; background: transparent; font-size: .9rem; }
+    ::selection { background: #8250df44; }
+
+    .skip-link { position: fixed; z-index: 20; top: .5rem; left: .5rem; padding: .6rem 1rem; transform: translateY(-160%); background: var(--page); border: 2px solid var(--link); border-radius: 6px; }
+    .skip-link:focus { transform: translateY(0); }
+    .topbar { position: sticky; z-index: 10; top: 0; display: flex; align-items: center; gap: 1rem; min-height: 64px; padding: .6rem 1.25rem; border-bottom: 1px solid var(--border); background: var(--page); }
+    .brand { display: flex; align-items: center; gap: .65rem; min-width: 230px; color: var(--text); font-weight: 700; text-decoration: none; }
+    .brand-mark { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 11px; background: linear-gradient(145deg, #a371f7, #6639ba); box-shadow: 0 3px 10px #8250df45; color: white; font-size: 1rem; }
+    .brand small { display: block; color: var(--muted); font-size: .7rem; font-weight: 500; }
+    .top-actions { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
+    .search-wrap { position: relative; flex: 1; max-width: 420px; }
+    .search-wrap input { width: 100%; padding: .55rem .8rem .55rem 2.2rem; border: 1px solid var(--border); border-radius: 7px; color: var(--text); background: var(--surface); }
+    .search-icon { position: absolute; top: 50%; left: .7rem; color: var(--muted); transform: translateY(-50%); pointer-events: none; }
+    .icon-button, .menu-button { display: inline-flex; min-width: 40px; min-height: 40px; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 7px; background: var(--page); cursor: pointer; }
+    .icon-button:hover, .menu-button:hover { background: var(--surface); }
+    .menu-button { display: none; }
+    .remote-icon { display: none; }
+    [data-icons="ready"] .remote-icon { display: inline-block; }
+    [data-icons="ready"] .icon-fallback { display: none; }
+
+    .layout { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); min-height: calc(100vh - 64px); }
+    aside { position: sticky; top: 64px; align-self: start; height: calc(100vh - 64px); overflow-y: auto; padding: 1.25rem 1rem 2rem 1.25rem; border-right: 1px solid var(--border); background: var(--page); }
+    .nav-label { margin: .8rem .6rem .4rem; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .side-nav { display: grid; gap: 2px; }
+    .side-nav a { padding: .38rem .65rem; border-radius: 6px; color: var(--muted); font-size: .9rem; text-decoration: none; }
+    .side-nav a:hover, .side-nav a.active { background: var(--surface); color: var(--text); }
+    .side-nav a.active { box-shadow: inset 3px 0 var(--accent); font-weight: 650; }
+    .progress-card { margin: 1.4rem .3rem 0; padding: .85rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: .82rem; }
+    .progress-heading { display: flex; justify-content: space-between; gap: .5rem; margin-bottom: .45rem; }
+    progress { width: 100%; height: 8px; accent-color: var(--accent); }
+    .progress-card small { color: var(--muted); }
+
+    main { width: 100%; max-width: 1120px; margin: 0 auto; padding: 2.2rem clamp(1.25rem, 5vw, 4.5rem) 5rem; }
+    .breadcrumbs { margin-bottom: 1rem; color: var(--muted); font-size: .85rem; }
+    .eyebrow { color: var(--accent); font-size: .78rem; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+    h1 { max-width: 850px; margin: .25rem 0 .7rem; font-size: clamp(2.2rem, 5vw, 3.65rem); letter-spacing: -.045em; line-height: 1.12; }
+    h2 { margin: 0 0 1rem; font-size: clamp(1.55rem, 3vw, 2rem); letter-spacing: -.025em; line-height: 1.25; }
+    h3 { margin: 1.7rem 0 .45rem; font-size: 1.2rem; line-height: 1.35; }
+    h4 { margin: 1.3rem 0 .4rem; font-size: 1rem; }
+    p { margin: .65rem 0 1rem; }
+    .lead { max-width: 780px; color: var(--muted); font-size: 1.13rem; }
+    .hero { position: relative; overflow: hidden; margin: .2rem 0 2rem; padding: clamp(1.4rem, 4vw, 2.5rem); border: 1px solid var(--border); border-radius: 18px; background: radial-gradient(ellipse at 92% 8%, #a371f733, transparent 34%), radial-gradient(ellipse at 3% 95%, #54aeff20, transparent 36%), var(--page); box-shadow: 0 12px 35px #1f23280a; }
+    .hero h1 { font-size: clamp(2.35rem, 5vw, 4rem); }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(230px, .7fr); gap: 1.5rem; align-items: stretch; margin-top: 1.6rem; }
+    .hero-panel, .callout, .lesson-card, .practice, .definition { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .hero-panel { padding: 1.1rem 1.2rem; }
+    .hero-panel strong { display: block; margin-bottom: .3rem; }
+    .hero-panel p { margin: .2rem 0; color: var(--muted); font-size: .92rem; }
+    .module-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin: 1.7rem 0; }
+    .module-card { display: block; padding: 1rem; border: 1px solid var(--border); border-radius: 11px; background: color-mix(in srgb, var(--page) 84%, var(--accent-soft)); color: var(--text); text-decoration: none; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+    .module-card:hover { transform: translateY(-3px); border-color: var(--accent); background: var(--surface); box-shadow: 0 9px 22px #1f232812; }
+    .module-card span { display: block; color: var(--accent); font-size: .76rem; font-weight: 700; text-transform: uppercase; }
+    .module-card strong { display: block; margin: .4rem 0; }
+    .module-card small { color: var(--muted); }
+    .notice { margin: 1.3rem 0; padding: .85rem 1rem; border-left: 4px solid var(--warning); border-radius: 0 7px 7px 0; background: var(--warning-bg); }
+    .notice strong { color: var(--warning); }
+    .callout { margin: 1rem 0; padding: 1rem 1.1rem; }
+    .callout p:last-child { margin-bottom: 0; }
+    .callout.info { border-left: 4px solid var(--link); }
+    .callout.success { border-left: 4px solid var(--success); }
+    .interactive-demo { margin: 1.2rem 0; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+    .interactive-demo figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 1rem; padding: .8rem 1rem; }
+    .interactive-demo figcaption span { color: var(--muted); font-size: .82rem; }
+    .interactive-demo iframe { display: block; width: 100%; height: 300px; border: 0; border-top: 1px solid var(--border); background: var(--surface); }
+    .cdn-note { margin: .5rem 0; color: var(--muted); font-size: .78rem; }
+    .hljs { border-radius: 7px; }
+    [data-theme="dark"] .hljs { background: #161b22; color: #e6edf3; }
+
+    section.lesson { margin: 2.5rem 0 3.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+    .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+    .section-heading p { max-width: 780px; color: var(--muted); }
+    .complete-toggle { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .4rem; margin-top: .25rem; padding: .45rem .65rem; border: 1px solid var(--border); border-radius: 7px; background: var(--page); cursor: pointer; font-size: .82rem; }
+    .complete-toggle[aria-pressed="true"] { border-color: var(--success); background: var(--success-bg); color: var(--success); }
+    .keyline { display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; margin: 1rem 0; }
+    .keyline > div { padding: .75rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+    .keyline b { display: block; font-size: .91rem; }
+    .keyline small { color: var(--muted); }
+    .table-wrap { width: 100%; margin: 1rem 0; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { min-width: 115px; padding: .65rem .8rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: var(--surface); font-weight: 700; }
+    tr:last-child td { border-bottom: 0; }
+    .tag { display: inline-block; margin: .1rem .25rem .1rem 0; padding: .15rem .5rem; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: .78rem; }
+    .flow { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin: 1rem 0; }
+    .flow span { padding: .45rem .7rem; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); font-size: .9rem; }
+    .flow b { color: var(--accent); }
+    .definition { padding: .9rem 1rem; margin: .7rem 0; }
+    .definition strong { color: var(--accent); }
+    .practice { margin: 1.2rem 0; padding: 1rem 1.1rem; background: var(--page); box-shadow: var(--shadow); }
+    .practice h3 { margin-top: 0; }
+    .practice label { display: block; margin: .7rem 0 .3rem; font-weight: 650; }
+    .practice select, .practice input, .practice textarea { width: 100%; padding: .65rem .75rem; border: 1px solid var(--border); border-radius: 7px; background: var(--page); color: var(--text); }
+    .practice textarea { min-height: 105px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .9rem; }
+    .practice button.action { margin-top: .65rem; padding: .55rem .9rem; border: 0; border-radius: 7px; background: #8250df; color: #fff; cursor: pointer; font-weight: 650; }
+    .practice button.action:hover { background: #6639ba; }
+    .feedback { min-height: 1.6rem; margin: .6rem 0 0; font-size: .92rem; }
+    .feedback.good { color: var(--success); }
+    .feedback.bad { color: var(--warning); }
+    details { margin: .8rem 0; padding: .65rem .8rem; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); }
+    summary { cursor: pointer; font-weight: 650; }
+    details p, details pre { margin-bottom: .2rem; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .lesson-card { padding: .9rem 1rem; }
+    .lesson-card h3 { margin-top: .1rem; }
+    .lesson-card p:last-child { margin-bottom: .1rem; }
+    .muted { color: var(--muted); }
+    .small { font-size: .86rem; }
+    .footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem; }
+    .no-results { display: none; padding: 1rem; color: var(--muted); }
+
+    @media (max-width: 900px) {
+      :root { --sidebar: 235px; }
+      .hero-grid { grid-template-columns: 1fr; }
+      .module-grid { grid-template-columns: 1fr; }
+      .keyline { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 700px) {
+      .topbar { gap: .5rem; padding: .55rem .7rem; }
+      .brand { min-width: auto; }
+      .brand-copy { display: none; }
+      .menu-button { display: inline-flex; }
+      .search-wrap { max-width: none; }
+      .layout { display: block; }
+      aside { position: fixed; z-index: 9; top: 64px; bottom: 0; left: 0; width: min(310px, 86vw); height: auto; transform: translateX(-105%); transition: transform .2s ease; box-shadow: var(--shadow); }
+      body.nav-open aside { transform: translateX(0); }
+      main { padding: 1.5rem 1rem 3rem; }
+      .section-heading { display: block; }
+      .complete-toggle { margin: .2rem 0 1rem; }
+      .two-col { grid-template-columns: 1fr; }
+      .top-actions { gap: .35rem; }
+      .interactive-demo iframe { height: 390px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="topbar">
+    <button class="menu-button" id="menuToggle" type="button" aria-label="Abrir navegación" aria-expanded="false"><span class="remote-icon bi bi-list" aria-hidden="true"></span><span class="icon-fallback" aria-hidden="true">☰</span></button>
+    <a class="brand" href="#inicio" aria-label="Curso de ingeniería de datos, inicio">
+      <span class="brand-mark" aria-hidden="true">D</span>
+      <span class="brand-copy">Data Engineering<small>Guía de estudio práctica</small></span>
+    </a>
+    <div class="search-wrap">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input id="siteSearch" type="search" aria-label="Buscar en el curso" placeholder="Buscar conceptos…">
+    </div>
+    <div class="top-actions">
+      <button class="icon-button" id="themeToggle" type="button" aria-label="Cambiar tema" title="Cambiar entre tema claro y oscuro"><span class="remote-icon bi bi-moon-stars" aria-hidden="true"></span><span class="icon-fallback" aria-hidden="true">◐</span></button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside id="sidebar" aria-label="Navegación del curso">
+      <p class="nav-label">Curso</p>
+      <nav class="side-nav">
+        <a href="#inicio">Introducción</a>
+        <a href="#fundamentos">1. Fundamentos</a>
+        <a href="#analitica">2. Operación y analítica</a>
+        <a href="#pipelines">3. Pipelines y orquestación</a>
+        <a href="#etl-elt">4. ETL, ELT y cargas</a>
+        <a href="#arquitecturas">5. Arquitecturas y Big Data</a>
+        <a href="#procesamiento">6. Batch y streaming</a>
+        <a href="#gobierno">7. Calidad y gobierno</a>
+        <a href="#cloud">8. Herramientas cloud</a>
+        <a href="#notebooks-api">9. Notebooks y APIs</a>
+        <a href="#practica">10. Laboratorio práctico</a>
+        <a href="#glosario">Glosario</a>
+      </nav>
+      <div class="progress-card">
+        <div class="progress-heading"><strong>Tu recorrido</strong><span id="progressText">0%</span></div>
+        <progress id="courseProgress" value="0" max="100" aria-label="Progreso del curso"></progress>
+        <small id="progressCount">0 de 10 módulos completados</small>
+      </div>
+    </aside>
+
+    <main id="contenido">
+      <div class="breadcrumbs">Curso <span aria-hidden="true">/</span> Guía de estudio</div>
+      <div id="noResults" class="no-results" role="status">No se encontraron coincidencias. Prueba con otro término.</div>
+      <div id="courseContent">
+        <section class="hero searchable" id="inicio">
+          <div class="eyebrow">Curso web · Fundamentos a práctica</div>
+          <h1>Ingeniería de datos, paso a paso</h1>
+          <p class="lead">Aprende cómo transformar datos dispersos en información confiable: desde las tablas y la calidad hasta los pipelines, las arquitecturas analíticas y las herramientas cloud.</p>
+          <div class="hero-grid">
+            <div class="hero-panel">
+              <strong>Una idea para llevarte</strong>
+              <p>Un Data Engineer diseña y mantiene sistemas que hacen que los datos correctos lleguen al lugar correcto, con calidad, seguridad y a tiempo.</p>
+            </div>
+            <div class="hero-panel">
+              <strong>Cómo usar este curso</strong>
+              <p>Avanza por módulos, prueba los ejercicios y despliega las respuestas para autocorregirte. El progreso y el tema quedan guardados solo en este navegador.</p>
+            </div>
+          </div>
+          <p class="cdn-note">Mejora visual opcional: la tipografía, los iconos y el resaltado de código se cargan desde CDNs cuando hay conexión. El curso y sus ejercicios siguen funcionando sin ellos; no se consultan APIs de datos.</p>
+          <div class="notice"><strong>Privacidad primero.</strong> Trabaja solo con ejemplos sintéticos. No publiques nombres, correos, secretos, contraseñas ni claves de API; los archivos personales de práctica no forman parte de este curso.</div>
+          <div class="module-grid" aria-label="Módulos del curso">
+            <a class="module-card" href="#fundamentos"><span>Módulo 01</span><strong>Entender los datos</strong><small>Tablas, calidad, roles y modelos analíticos</small></a>
+            <a class="module-card" href="#pipelines"><span>Módulo 02</span><strong>Construir el recorrido</strong><small>Pipeline, DAG, ETL/ELT y estrategias de carga</small></a>
+            <a class="module-card" href="#cloud"><span>Checkpoint</span><strong>Conectar herramientas</strong><small>Azure, AWS, notebooks, APIs y costos</small></a>
+          </div>
+          <p class="small muted">El checkpoint de herramientas complementa los conceptos de la Clase 2; no es una clase adicional.</p>
+        </section>
+
+        <section class="lesson searchable" id="fundamentos" data-module="1">
+          <div class="section-heading">
+            <div><div class="eyebrow">Módulo 01 · Clase 1</div><h2>Fundamentos de ingeniería de datos</h2><p>Antes de elegir una plataforma, entiende qué representa cada dato, cómo se relaciona y qué significa que sea confiable.</p></div>
+            <button class="complete-toggle" type="button" aria-pressed="false">○ Marcar módulo</button>
+          </div>
+          <h3>Datos, tablas y SQL</h3>
+          <p>Una tabla organiza registros en filas y características en columnas. El <strong>esquema</strong> define los campos, tipos y reglas; la <strong>clave primaria (PK)</strong> identifica una fila sin ambigüedad, y la <strong>clave foránea (FK)</strong> conecta esa fila con otra tabla.</p>
+          <div class="table-wrap"><table><thead><tr><th>Concepto</th><th>Ejemplo sintético</th><th>Para qué sirve</th></tr></thead><tbody>
+            <tr><td>Columna / campo</td><td><code>producto_id</code>, <code>fecha</code></td><td>Describe una propiedad</td></tr>
+            <tr><td>Fila / registro</td><td>Una compra de prueba</td><td>Representa un caso</td></tr>
+            <tr><td>PK y FK</td><td><code>ventas.venta_id</code> y <code>ventas.producto_id</code></td><td>Identifican y relacionan registros</td></tr>
+            <tr><td>Tipo de dato</td><td>entero, decimal, texto, fecha</td><td>Evita valores incompatibles</td></tr>
+          </tbody></table></div>
+          <p><strong>SQL</strong> permite consultar y modificar datos relacionales. CRUD resume las operaciones: crear, leer, actualizar y borrar. Antes de ejecutar un <code>DELETE</code>, verifica el filtro <code>WHERE</code>; sin él, podrías afectar todas las filas.</p>
+          <h3>Fuentes, formatos y evolución</h3>
+          <p>Los datos pueden llegar desde bases relacionales, archivos manuales, APIs, ERP (ventas, compras, inventario y contabilidad) o CRM (interacciones y oportunidades). Los archivos que cambian de columnas, formatos de fecha o tipos sin aviso requieren validación de esquema, tipos, nulos y duplicados. Cuando sea posible, una conexión estable a la fuente reduce estos riesgos.</p>
+          <p>La disciplina evolucionó desde mainframes y bases relacionales/SQL hacia Data Warehouses, procesamiento distribuido con Hadoop y plataformas cloud con automatización y streaming. Las herramientas no eliminan la necesidad de entender la fuente y el objetivo.</p>
+          <h3>Formatos y formas de datos</h3>
+          <div class="keyline">
+            <div><b>Estructurados</b><small>Esquema tabular definido; por ejemplo, tablas SQL.</small></div>
+            <div><b>Semiestructurados</b><small>Etiquetas y pares clave-valor; por ejemplo, JSON o XML.</small></div>
+            <div><b>No estructurados</b><small>Sin esquema tabular fijo; por ejemplo, imágenes, audio o texto libre.</small></div>
+          </div>
+          <p>CSV facilita intercambiar tablas; JSON es habitual en APIs y eventos; Parquet es un formato columnar y comprimido, muy usado para análisis en lakes.</p>
+          <h3>El ciclo de trabajo de datos</h3>
+          <div class="flow" aria-label="Ciclo de ingeniería de datos"><span>Fuentes</span><b>→</b><span>Ingesta</span><b>→</b><span>Validación y transformación</span><b>→</b><span>Almacenamiento</span><b>→</b><span>Consumo y monitoreo</span></div>
+          <p>El trabajo no termina al publicar una tabla: hay que observar fallos, medir calidad, documentar cambios y adaptar el proceso cuando cambien las fuentes o las necesidades del negocio.</p>
+          <h3>Calidad: seis dimensiones</h3>
+          <div class="table-wrap"><table><thead><tr><th>Dimensión</th><th>Pregunta que guía el control</th></tr></thead><tbody>
+            <tr><td>Exactitud</td><td>¿El dato representa correctamente la realidad?</td></tr><tr><td>Completitud</td><td>¿Falta algún dato necesario?</td></tr>
+            <tr><td>Consistencia</td><td>¿Las fuentes o registros se contradicen?</td></tr><tr><td>Oportunidad</td><td>¿Está disponible cuando se necesita?</td></tr>
+            <tr><td>Unicidad</td><td>¿Hay duplicados indebidos?</td></tr><tr><td>Validez</td><td>¿Respeta el formato y los valores permitidos?</td></tr>
+          </tbody></table></div>
+          <details><summary>Conexión con otras disciplinas</summary><p>La gestión de calidad de datos suele apoyarse en dimensiones del marco DAMA. Las reglas concretas dependen del propósito: un valor puede ser válido en una fuente y aun así no servir para una decisión específica.</p></details>
+          <h3>Roles del ecosistema y formas de trabajo</h3>
+          <div class="table-wrap"><table><thead><tr><th>Rol</th><th>Responsabilidad principal</th></tr></thead><tbody>
+            <tr><td>Data Engineer</td><td>Construye pipelines, integra y prepara datos confiables.</td></tr><tr><td>Arquitecto de Datos</td><td>Define estructura, estándares y relaciones de la plataforma.</td></tr>
+            <tr><td>Data Analyst / BI Analyst</td><td>Explora qué pasó, analiza indicadores y comunica resultados.</td></tr><tr><td>Data Scientist</td><td>Busca patrones y desarrolla modelos predictivos.</td></tr>
+            <tr><td>DBA</td><td>Administra disponibilidad, seguridad, copias de respaldo y rendimiento de bases.</td></tr>
+          </tbody></table></div>
+          <p>Scrum organiza trabajo en iteraciones cortas con planificación, sincronización, revisión y retrospectiva; Kanban visualiza el flujo continuo, y Scrumban combina prácticas de ambos. <strong>CRISP-DM</strong> propone un ciclo iterativo: comprensión del negocio → comprensión de datos → preparación → modelado → evaluación → despliegue. Los resultados pueden llevar a revisar etapas anteriores.</p>
+        </section>
+
+        <section class="lesson searchable" id="analitica" data-module="2">
+          <div class="section-heading">
+            <div><div class="eyebrow">Módulo 02 · Clase 1</div><h2>Operación, analítica y BI</h2><p>Los sistemas transaccionales y analíticos responden preguntas diferentes, y por eso suelen organizar los datos de forma distinta.</p></div>
+            <button class="complete-toggle" type="button" aria-pressed="false">○ Marcar módulo</button>
+          </div>
+          <div class="two-col">
+            <div class="lesson-card"><h3>OLTP: operar</h3><p>Registra transacciones cotidianas, como confirmar una compra o actualizar inventario. Prioriza escrituras rápidas y consistentes sobre operaciones individuales.</p><span class="tag">Aplicaciones</span><span class="tag">CRUD</span></div>
+            <div class="lesson-card"><h3>OLAP: analizar</h3><p>Consulta, combina y resume datos, a menudo históricos. Permite comparar importes por tienda, región, producto o periodo.</p><span class="tag">Reportes</span><span class="tag">Agregaciones</span></div>
+          </div>
+          <h3>Data Warehouse y modelo dimensional</h3>
+          <p>Un <strong>Data Warehouse (DW)</strong> organiza información para análisis y puede conservar historia. Una tabla <strong>FACT</strong> registra medidas o eventos —por ejemplo, unidades e importe por venta— y las tablas <strong>DIM</strong> aportan contexto —producto, tienda o fecha—. La <strong>granularidad</strong> indica el nivel de detalle: un registro por venta permite agregar por día o mes, pero un total mensual no reconstruye cada venta.</p>
+          <h3>Explorar dimensiones con OLAP</h3>
+          <div class="table-wrap"><table><thead><tr><th>Operación</th><th>Movimiento de análisis</th><th>Ejemplo</th></tr></thead><tbody>
+            <tr><td>Drill-down</td><td>Más detalle</td><td>Año → mes → día</td></tr><tr><td>Roll-up</td><td>Más resumen</td><td>Día → mes</td></tr><tr><td>Slice / dice</td><td>Filtrar dimensiones</td><td>Una tienda o varias tiendas en enero</td></tr>
+          </tbody></table></div>
+          <p>BI tradicional sigue siendo útil para informes estables, históricos y gobernados. Las arquitecturas modernas amplían las opciones cuando hay más formatos, volumen o necesidad de menor latencia; no vuelven obsoleto todo Data Warehouse.</p>
+        </section>
+
+        <section class="lesson searchable" id="pipelines" data-module="3">
+          <div class="section-heading">
+            <div><div class="eyebrow">Módulo 03 · Clase 2</div><h2>Pipelines y orquestación</h2><p>Un pipeline vuelve repetible el recorrido desde los datos de origen hasta un resultado útil; la orquestación coordina sus pasos.</p></div>
+            <button class="complete-toggle" type="button" aria-pressed="false">○ Marcar módulo</button>
+          </div>
+          <div class="flow" aria-label="Etapas principales de un pipeline"><span>Ingesta</span><b>→</b><span>Procesamiento</span><b>→</b><span>Carga o salida</span></div>
+          <ul>
+            <li><strong>Ingesta:</strong> obtener datos de archivos, bases, APIs o eventos.</li>
+            <li><strong>Procesamiento:</strong> validar, limpiar, relacionar y enriquecer.</li>
+            <li><strong>Salida:</strong> guardar o entregar datos a una base, lake, warehouse, API o aplicación analítica.</li>
+          </ul>
+          <h3>Orquestar no es transformar</h3>
+          <p>Un orquestador administra el orden, dependencias, horarios, paralelismo, reintentos, fallos y monitoreo. La transformación aplica reglas a los datos. Un pipeline puede combinar varios motores, cada uno responsable de una tarea.</p>
+          <div class="definition"><strong>DAG</strong> (grafo dirigido acíclico): un conjunto de tareas con flechas de dependencia y sin ciclos. Si una tarea depende de otra, la segunda no comienza hasta que la primera termine.</div>
+          <pre><code>Archivos / API
+     ↓
+Copiar a RAW ──→ Validar y limpiar ──→ Silver ──→ Gold ──→ Tablero
+                         └──────────→ Cuarentena</code></pre>
+          <p>La cuarentena identifica registros rechazados para inspección; evita que desaparezcan silenciosamente. Un trigger puede iniciar el flujo por horario (por ejemplo, cada día a las 06:00), por evento o manualmente.</p>
+          <figure class="interactive-demo">
+            <figcaption><strong>Explora un pipeline de referencia</strong><span>Selecciona una etapa para ver su responsabilidad.</span></figcaption>
+            <iframe id="pipelineFrame" title="Diagrama interactivo del pipeline de datos" sandbox="allow-scripts" loading="lazy"></iframe>
+          </figure>
+          <div class="callout info"><strong>Herramientas:</strong> Azure Data Factory (ADF) agrupa actividades, dependencias, triggers y monitoreo. Airflow define DAGs y tareas con Python. Son productos distintos que pueden cubrir responsabilidades parecidas. La maqueta de un DAG en un notebook no equivale a ejecutar un servicio Airflow real.</div>
+        </section>
+
+        <section class="lesson searchable" id="etl-elt" data-module="4">
+          <div class="section-heading">
+            <div><div class="eyebrow">Módulo 04 · Clase 2</div><h2>ETL, ELT y estrategias de carga</h2><p>ETL y ELT describen el orden de transformación y carga; no hay una opción universalmente mejor.</p></div>
+            <button class="complete-toggle" type="button" aria-pressed="false">○ Marcar módulo</button>
+          </div>
+          <div class="two-col">
+            <div class="lesson-card"><h3>ETL</h3><div class="flow"><span>Extraer</span><b>→</b><span>Transformar</span><b>→</b><span>Cargar</span></div><p>Prepara y valida los datos antes de escribir en el destino. Puede servir cuando hay que controlar estrictamente qué datos se cargan.</p></div>
+            <div class="lesson-card"><h3>ELT</h3><div class="flow"><span>Extraer</span><b>→</b><span>Cargar</span><b>→</b><span>Transformar</span></div><p>Carga primero datos crudos y transforma dentro del destino, aprovechando su motor de cómputo.</p></div>
+          </div>
+          <p>En ambos casos se consideran volumen, latencia, seguridad, calidad, herramientas y costos. En una ruta didáctica, pandas puede transformar archivos antes de guardarlos (ETL); SQLite puede recibir datos crudos para transformarlos con SQL (ELT).</p>
+          <h3>Full, incremental y upsert</h3>
+          <div class="table-wrap"><table><thead><tr><th>Estrategia</th><th>Qué hace</th><th>Uso habitual</th></tr></thead><tbody>
+            <tr><td>Full</td><td>Reemplaza o recarga el conjunto completo.</td><td>Tablas pequeñas o reconstrucciones controladas.</td></tr>
+            <tr><td>Incremental</td><td>Incorpora registros nuevos desde un punto de corte.</td><td>Fuentes grandes con cambios identificables.</td></tr>
+            <tr><td>Upsert</td><td>Actualiza claves existentes e inserta las nuevas.</td><td>Datos que pueden llegar repetidos o corregidos.</td></tr>
+          </tbody></table></div>
+          <div class="definition"><strong>Idempotencia:</strong> volver a ejecutar el mismo proceso no duplica datos ni altera indebidamente el resultado. Para deduplicar y hacer upsert hace falta un identificador estable o una clave de negocio acordada; comparar todas las columnas no basta.</div>
+          <details><summary>Ejemplo conceptual: MERGE</summary><pre><code>MERGE INTO destino AS d
+USING origen AS o
+ON d.venta_id = o.venta_id
+WHEN MATCHED THEN UPDATE SET d.importe = o.importe
+WHEN NOT MATCHED THEN INSERT (venta_id, importe)
+VALUES (o.venta_id, o.importe);</code></pre><p><code>venta_id</code> representa aquí una clave estable de ejemplo; no asumir que toda fuente ya la proporciona.</p></details>
+          <div class="practice">
+            <h3>Practica: identifica el patrón</h3>
+            <label for="etlCheck">Si el proceso carga primero archivos originales al lake y después los transforma con SQL en el warehouse, ¿qué patrón describe mejor?</label>
+            <select id="etlCheck"><option value="">Elige una opción</option><option value="ETL">ETL</option><option value="ELT">ELT</option></select>
+            <button class="action" type="button" data-check="etl">Comprobar</button>
+            <p class="feedback" id="etlFeedback" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <section class="lesson searchable" id="arquitecturas" data-module="5">
+          <div class="section-heading">
+            <div><div class="eyebrow">Módulo 05 · Clase 1 y 2</div><h2>Arquitecturas analíticas y Big Data</h2><p>Las arquitecturas describen dónde viven los datos y qué controles o formas de consulta ofrece cada capa.</p></div>
+            <button class="complete-toggle" type="button" aria-pressed="false">○ Marcar módulo</button>
+          </div>
+          <h3>Del dato crudo al producto analítico</h3>
+          <div class="table-wrap"><table><thead><tr><th>Zona / capa</th><th>Propósito</th><th>Ejemplo didáctico</th></tr></thead><tbody>
+            <tr><td>RAW</td><td>Conservar una copia fiel del origen.</td><td>CSV recibido sin alterar.</td></tr><tr><td>Bronze</td><td>Ingesta con limpieza mínima y trazabilidad.</td><td>Tipos normalizados y nulos identificados.</td></tr>
+            <tr><td>Silver</td><td>Validar, relacionar y estandarizar.</td><td>Ventas relacionadas con productos.</td></tr><tr><td>Gold</td><td>Datos listos para consumo y análisis.</td><td>Importe por tienda y mes.</td></tr>
+          </tbody></table></div>
+          <p>RAW más Bronze, Silver y Gold se conoce como arquitectura medallón. Los límites varían: conservar el original puede permitir rehacer transformaciones y reducir consultas repetidas al origen.</p>
+          <div class="two-col">
+            <div class="lesson-card"><h3>Data Lake</h3><p>Repositorio flexible para formatos tabulares y no tabulares, como CSV, JSON, imágenes y logs. Sin organización ni gobierno puede volverse un “data swamp”.</p></div>
+            <div class="lesson-card"><h3>Data Warehouse</h3><p>Datos organizados principalmente para análisis, con estructuras y reglas preparadas para consultas y reportes gobernados.</p></div>
+          </div>
+          <div class="lesson-card" style="margin-top:1rem"><h3>Lakehouse y Delta Lake</h3><p>Lakehouse combina archivos flexibles de un lake con capacidades de tablas y gestión analítica. Delta Lake añade un registro transaccional y operaciones como UPDATE, DELETE, MERGE y consulta de versiones, según configuración. CSV o Parquet sueltos no ofrecen por sí solos garantías ACID. ACID significa atomicidad, consistencia, aislamiento y durabilidad.</p></div>
+          <h3>Big Data: las 3 V</h3>
+          <div class="keyline"><div><b>Volumen</b><small>Mucha cantidad de datos.</small></div><div><b>Velocidad</b><small>Rapidez de generación y procesamiento requerido.</small></div><div><b>Variedad</b><small>Diversidad de fuentes y formatos.</small></div></div>
+          <p>Hadoop ofrece un ecosistema distribuido; Spark procesa datos en paralelo y PySpark permite usarlo desde Python. pandas es práctico cuando los datos caben razonablemente en una máquina. Kafka transporta flujos de eventos. Elige la herramienta según tamaño, tiempo y arquitectura: distribuido no es automáticamente mejor.</p>
+          <div class="callout info"><strong>Esquema:</strong> schema-on-write define o valida estructura al escribir; schema-on-read interpreta el esquema al consultar. Son patrones útiles, no reglas absolutas de todos los productos.</div>
+        </section>
+
+        <section class="lesson searchable" id="procesamiento" data-module="6">
+          <div class="section-heading">
+            <div><div class="eyebrow">Módulo 06 · Clase 2</div><h2>Batch y streaming</h2><p>El modo de procesamiento depende de cuán pronto se necesita una respuesta y de la complejidad operativa aceptable.</p></div>
+            <button class="complete-toggle" type="button" aria-pressed="false">○ Marcar módulo</button>
+          </div>
+          <div class="two-col">
+            <div class="lesson-card"><h3>Batch</h3><p>Acumula datos y procesa lotes en horarios definidos. Suele servir para cierres, reportes periódicos y cargas históricas.</p><span class="tag">Por horario</span><span class="tag">Procesamiento por lotes</span></div>
+            <div class="lesson-card"><h3>Streaming</h3><p>Procesa eventos continuamente a medida que llegan. Aporta valor cuando actuar tarde importa, pero requiere controlar estado, duplicados, latencia y observabilidad.</p><span class="tag">Eventos</span><span class="tag">Continuo</span></div>
+          </div>
+          <p>Un flujo típico tiene <strong>ingesta de eventos → procesamiento → almacenamiento o consumo</strong>. Puede haber buffering; “tiempo real” no significa necesariamente latencia cero.</p>
+          <h3>Ejemplo: señal de una compra sintética</h3>
+          <pre><code>{
+  "event_id": "evt-demo-001",
+  "occurred_at": "2026-01-15T17:51:02Z",
+  "merchant_id": "T012",
+  "amount": 9500,
+  "currency": "ARS"
+}</code></pre>
+          <p>Event Hubs puede recibir eventos; Stream Analytics o Databricks Structured Streaming puede aplicar reglas; Delta/ADLS puede conservar resultados y un tablero puede mostrarlos. Es un escenario educativo, no una operación real. Reglas que bloquean pagos necesitan supervisión y manejo de falsos positivos.</p>
+          <p class="muted small">En Azure, IoT Hub también cubre escenarios de ingestión de dispositivos. Una solución streaming puede aumentar el costo continuo y la complejidad; primero confirma que la latencia requerida justifica esa elección.</p>
+        </section>
+
+        <section class="lesson searchable" id="gobierno" data-module="7">
+          <div class="section-heading">
+            <div><div class="eyebrow">Módulo 07 · Calidad, seguridad y operación</div><h2>Gobierno de datos y buenas prácticas</h2><p>Gobernar datos es hacerlos entendibles, confiables, trazables y accesibles bajo controles adecuados, de forma continua.</p></div>
+            <button class="complete-toggle" type="button" aria-pressed="false">○ Marcar módulo</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Pilar</th><th>Pregunta de diseño</th><th>Ejemplos de capacidades</th></tr></thead><tbody>
+            <tr><td>Catálogo y clasificación</td><td>¿Qué datos existen y qué significan?</td><td>Purview, Unity Catalog</td></tr><tr><td>Acceso controlado</td><td>¿Quién puede consultar qué?</td><td>Entra ID, RBAC/ACL, permisos de catálogo</td></tr>
+            <tr><td>Trazabilidad</td><td>¿De dónde viene el dato y qué lo transformó?</td><td>Linaje, logs y monitoreo del pipeline</td></tr><tr><td>Calidad</td><td>¿Qué reglas debe cumplir?</td><td>Pruebas, métricas y cuarentena</td></tr>
+            <tr><td>Seguridad</td><td>¿Cómo se protegen datos y credenciales?</td><td>Key Vault, cifrado, mínimo privilegio y auditoría</td></tr>
+          </tbody></table></div>
+          <p>Por ejemplo, un equipo comercial podría necesitar totales por tienda, pero no correos ni otros datos personales. Publicar una vista agregada con permisos limitados reduce exposición y mantiene el contexto de linaje.</p>
+          <div class="callout"><strong>Reglas de operación:</strong> versiona cambios con Git, documenta fuentes y transformaciones, valida tipos/nulos/duplicados/reglas del negocio, monitorea errores y demoras, y define una fuente confiable para cada indicador. No guardes credenciales en notebooks, código ni repositorios: usa un gestor de secretos.</div>
+          <p>Las obligaciones legales dependen del tipo de dato, sector y jurisdicción. Los marcos mencionados en el material incluyen RGPD, Ley 25.326 de Argentina, HIPAA e ISO/IEC 27001; este curso no sustituye una evaluación legal o de seguridad.</p>
+        </section>
+
+        <section class="lesson searchable" id="cloud" data-module="8">
+          <div class="section-heading">
+            <div><div class="eyebrow">Checkpoint · Herramientas en la nube</div><h2>Mapear necesidades a Azure y AWS</h2><p>Compara la responsabilidad que resuelve cada servicio, no solo el nombre. Las equivalencias son aproximadas y no implican que los productos sean idénticos.</p></div>
+            <button class="complete-toggle" type="button" aria-pressed="false">○ Marcar módulo</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Necesidad</th><th>Práctica</th><th>Azure</th><th>AWS</th></tr></thead><tbody>
+            <tr><td>Archivos y objetos</td><td>Archivos del entorno</td><td>Blob Storage / ADLS Gen2</td><td>Amazon S3</td></tr>
+            <tr><td>Base relacional</td><td>SQLite</td><td>Azure SQL Database</td><td>Amazon RDS</td></tr>
+            <tr><td>Transformar datos</td><td>pandas y SQL</td><td>Azure Databricks</td><td>AWS Glue</td></tr>
+            <tr><td>Orquestar</td><td>Ejercicio de DAG</td><td>Azure Data Factory</td><td>Step Functions o MWAA</td></tr>
+            <tr><td>Visualizar</td><td>Gráfico en Python</td><td>Power BI</td><td>Amazon QuickSight</td></tr>
+            <tr><td>Data Warehouse</td><td>—</td><td>Synapse / Fabric</td><td>Redshift</td></tr>
+          </tbody></table></div>
+          <p><strong>Cómo pensar el stack Azure:</strong> ADLS guarda archivos; ADF coordina movimientos y tareas; Databricks transforma con Spark, SQL o Python; Azure SQL ofrece una base relacional administrada; Power BI comunica resultados. ADF y Databricks no son intercambiables.</p>
+          <p>Step Functions coordina flujos de trabajo; MWAA es Airflow administrado en AWS. Colab es un entorno de notebooks, no un almacenamiento de objetos; SQLite es una base embebida de práctica, mientras RDS administra motores relacionales.</p>
+          <p>Una ruta local para aprender puede ser <code>CSV/API → Airflow → pandas → SQLite → Power BI</code>. Es una alternativa didáctica; no reemplaza los servicios cloud del curso. On-premises ofrece control directo con inversión y mantenimiento propios; la nube escala bajo demanda, pero introduce costos variables y dependencia del proveedor.</p>
+          <h3>Costos: revisa antes de desplegar</h3>
+          <p>Python, SQLite y Airflow pueden ser software gratuito, pero ejecutar y operar infraestructura cuesta recursos. Planes gratuitos de Colab, GitHub o Codespaces tienen límites; licencias de BI pueden afectar el uso compartido; storage, cómputo, Databricks o servicios administrados dependen del consumo y del tiempo activos.</p>
+          <div class="callout"><strong>Los precios y ofertas cambian.</strong> Esta guía no publica tarifas vigentes. Antes de desplegar, consulta el precio y condiciones actuales del proveedor, establece presupuestos y alertas, y apaga o elimina recursos que ya no uses.</div>
+        </section>
+
+        <section class="lesson searchable" id="notebooks-api" data-module="9">
+          <div class="section-heading">
+            <div><div class="eyebrow">Checkpoint · Herramientas en la nube</div><h2>Notebooks, archivos y APIs</h2><p>Los notebooks ayudan a explorar y explicar el proceso; las APIs amplían las fuentes posibles de un pipeline.</p></div>
+            <button class="complete-toggle" type="button" aria-pressed="false">○ Marcar módulo</button>
+          </div>
+          <h3>Jupyter y Colab</h3>
+          <p>Jupyter organiza texto y código en celdas que se ejecutan por separado. Google Colab ofrece este estilo desde el navegador; <kbd>Shift</kbd> + <kbd>Enter</kbd> ejecuta la celda seleccionada. Los archivos que subes al runtime suelen ser temporales y no quedan incluidos automáticamente en el notebook.</p>
+          <ol><li>Confirma en el panel de archivos que el CSV está cargado.</li><li>Verifica la ruta y el nombre exacto: mayúsculas y minúsculas pueden importar.</li><li>Si está dentro de una carpeta, usa esa ruta; para persistencia, guarda el material en Drive y monta el recurso según corresponda.</li></ol>
+          <div class="callout info">Un <code>FileNotFoundError</code> suele requerir revisar el directorio, el nombre y la extensión. Una maqueta de Airflow en un notebook no instala un scheduler real ni ofrece automáticamente sus reintentos y panel de monitoreo.</div>
+          <h3>APIs y JSON</h3>
+          <p>Una <strong>API</strong> permite que un programa solicite datos o acciones a otro servicio. A menudo los datos llegan en JSON, que Python interpreta como diccionarios y listas. En un pipeline, valida la respuesta y conviértela a una estructura tabular antes de almacenarla.</p>
+          <pre><code>{
+  "provincias": [
+    { "nombre": "Provincia de ejemplo", "id": 99 }
+  ]
+}</code></pre>
+          <p>En producción controla errores, límites, timeouts, reintentos y calidad. Si se requiere una clave, almacénala en un gestor de secretos —por ejemplo, Key Vault— y nunca en el notebook ni en GitHub. Este curso no realiza llamadas de red.</p>
+          <div class="practice">
+            <h3>Practica: inspecciona una respuesta JSON</h3>
+            <label for="jsonInput">Pega o modifica este JSON sintético:</label>
+            <textarea id="jsonInput" spellcheck="false">{"event_id":"evt-demo-002","amount":1250,"currency":"ARS"}</textarea>
+            <button class="action" type="button" data-check="json">Validar estructura</button>
+            <p class="feedback" id="jsonFeedback" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <section class="lesson searchable" id="practica" data-module="10">
+          <div class="section-heading">
+            <div><div class="eyebrow">Módulo 10 · Laboratorio práctico</div><h2>Del dato sintético al resultado</h2><p>Prueba el razonamiento en ejercicios locales. Nada se envía a un servidor ni se consulta una API externa.</p></div>
+            <button class="complete-toggle" type="button" aria-pressed="false">○ Marcar módulo</button>
+          </div>
+          <div class="practice">
+            <h3>Ejercicio 1: sumar ventas en SQL</h3>
+            <p>Una tienda de demostración registra tres productos. ¿Cuál es la venta total? Calcula <code>cantidad × precio_unitario</code> por fila y suma los resultados.</p>
+            <div class="table-wrap"><table><thead><tr><th>venta_id</th><th>cantidad</th><th>precio_unitario</th></tr></thead><tbody><tr><td>V-101</td><td>2</td><td>150</td></tr><tr><td>V-102</td><td>1</td><td>400</td></tr><tr><td>V-103</td><td>3</td><td>80</td></tr></tbody></table></div>
+            <label for="salesAnswer">Tu total:</label><input id="salesAnswer" type="number" inputmode="decimal" placeholder="Importe total">
+            <button class="action" type="button" data-check="sales">Comprobar total</button><p class="feedback" id="salesFeedback" aria-live="polite"></p>
+            <details><summary>Ver consulta SQL de ejemplo</summary><pre><code>SELECT SUM(cantidad * precio_unitario) AS total
+FROM ventas_demo;</code></pre></details>
+          </div>
+          <div class="practice">
+            <h3>Ejercicio 2: bosqueja una arquitectura</h3>
+            <p>Diseña un flujo para recibir ventas CSV cada mañana, validar productos, separar registros inválidos y publicar un resumen por tienda para BI. Incluye ingesta, orquestación, transformación y consumo.</p>
+            <label for="architectureAnswer">Escribe tu bosquejo:</label><textarea id="architectureAnswer" placeholder="Por ejemplo: fuente → ..."></textarea>
+            <button class="action" type="button" data-check="architecture">Revisar componentes</button><p class="feedback" id="architectureFeedback" aria-live="polite"></p>
+            <details><summary>Comparar con una solución posible</summary><p>Archivos CSV → ADLS RAW → ADF (trigger horario y dependencias) → Databricks valida y separa válidos/cuarentena → Silver relaciona tablas → Gold agrega por tienda → Power BI consume. Registra métricas, errores y permisos; cada servicio es una opción, no el único diseño válido.</p></details>
+          </div>
+          <div class="practice">
+            <h3>Ejercicio 3: razona sobre la calidad</h3>
+            <p>En un lote sintético llegan 62 registros: 60 tienen cantidad positiva y claves existentes; 2 incumplen una regla. ¿Cuál es la práctica más trazable?</p>
+            <label for="qualityAnswer">Elige una respuesta:</label>
+            <select id="qualityAnswer"><option value="">Elige una opción</option><option value="drop">Eliminar silenciosamente los 2 registros y reportar solo 60</option><option value="quarantine">Guardar 60 válidos, identificar los 2 rechazados y registrar el motivo</option><option value="accept">Aceptar todo sin validación</option></select>
+            <button class="action" type="button" data-check="quality">Comprobar</button><p class="feedback" id="qualityFeedback" aria-live="polite"></p>
+          </div>
+          <div class="callout success"><strong>Contexto del apunte:</strong> el ejercicio de ventas original reporta solo resultados agregados: 60 ventas, 173 unidades, total 38.494 (moneda no especificada) y mayor importe por tienda T012 de 4.078. Esas cifras describen el material de estudio; no se incluyen filas originales ni datos de clientes.</div>
+        </section>
+
+        <section class="lesson searchable" id="glosario">
+          <div class="section-heading"><div><div class="eyebrow">Referencia rápida</div><h2>Glosario esencial</h2></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Término</th><th>Definición breve</th></tr></thead><tbody>
+            <tr><td>API</td><td>Interfaz para solicitar datos o acciones a otro sistema.</td></tr><tr><td>Batch / streaming</td><td>Procesamiento por lotes / de eventos continuos.</td></tr>
+            <tr><td>DAG</td><td>Grafo de tareas dirigido y sin ciclos.</td></tr><tr><td>Data Lake / Warehouse</td><td>Repositorio flexible de formatos / plataforma organizada para análisis.</td></tr>
+            <tr><td>ETL / ELT</td><td>Extraer-transformar-cargar / extraer-cargar-transformar.</td></tr><tr><td>FACT / DIM</td><td>Tabla de medidas o eventos / tabla de contexto.</td></tr>
+            <tr><td>Granularidad</td><td>Nivel de detalle almacenado.</td></tr><tr><td>Idempotencia</td><td>Repetir una operación sin duplicar ni alterar indebidamente el resultado.</td></tr>
+            <tr><td>Lakehouse</td><td>Enfoque que combina flexibilidad de lake con capacidades de gestión analítica.</td></tr><tr><td>OLTP / OLAP</td><td>Procesamiento transaccional / analítico.</td></tr>
+            <tr><td>Orquestador</td><td>Coordina orden, dependencias, horarios y ejecución de tareas.</td></tr><tr><td>Pipeline</td><td>Secuencia repetible que lleva y procesa datos para un destino.</td></tr>
+          </tbody></table></div>
+          <h3>¿Qué sigue?</h3>
+          <p>Profundiza con las presentaciones y ejercicios del curso, la documentación oficial de Azure Data Factory, ADLS, Databricks, SQL, Apache Spark, Airflow y Delta Lake. Revisa documentación y precios actuales antes de usar servicios cloud.</p>
+        </section>
+      </div>
+      <footer class="footer">Material educativo de estudio. Los nombres de servicios y sus capacidades pueden cambiar; verifica la documentación oficial. Usa datos sintéticos y protege información personal y credenciales. Las mejoras visuales opcionales usan Google Fonts, Bootstrap Icons y Highlight.js desde CDN; el contenido, los ejercicios y el diagrama local no dependen de esos recursos remotos.</footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      var root = document.documentElement;
+      var storagePrefix = "de-course-";
+      var modules = Array.prototype.slice.call(document.querySelectorAll("[data-module]"));
+      var completeButtons = Array.prototype.slice.call(document.querySelectorAll(".complete-toggle"));
+      var progress = document.getElementById("courseProgress");
+      var progressText = document.getElementById("progressText");
+      var progressCount = document.getElementById("progressCount");
+
+      function read(key, fallback) {
+        try {
+          var value = window.localStorage.getItem(storagePrefix + key);
+          return value === null ? fallback : value;
+        } catch (error) {
+          return fallback;
+        }
+      }
+
+      function write(key, value) {
+        try {
+          window.localStorage.setItem(storagePrefix + key, value);
+        } catch (error) {
+          // The course remains usable when browser storage is unavailable.
+        }
+      }
+
+      function updateProgress() {
+        var done = completeButtons.filter(function (button) {
+          return button.getAttribute("aria-pressed") === "true";
+        }).length;
+        var percent = Math.round(done / completeButtons.length * 100);
+        progress.value = percent;
+        progressText.textContent = percent + "%";
+        progressCount.textContent = done + " de " + completeButtons.length + " módulos completados";
+      }
+
+      completeButtons.forEach(function (button, index) {
+        var completed = read("module-" + (index + 1), "false") === "true";
+        button.setAttribute("aria-pressed", String(completed));
+        button.textContent = completed ? "✓ Completado" : "○ Marcar módulo";
+        button.addEventListener("click", function () {
+          var next = button.getAttribute("aria-pressed") !== "true";
+          button.setAttribute("aria-pressed", String(next));
+          button.textContent = next ? "✓ Completado" : "○ Marcar módulo";
+          write("module-" + (index + 1), String(next));
+          updateProgress();
+        });
+      });
+      updateProgress();
+
+      var savedTheme = read("theme", "light");
+      root.setAttribute("data-theme", savedTheme === "dark" ? "dark" : "light");
+      document.getElementById("themeToggle").addEventListener("click", function () {
+        var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        write("theme", next);
+      });
+
+      var menuToggle = document.getElementById("menuToggle");
+      menuToggle.addEventListener("click", function () {
+        var open = document.body.classList.toggle("nav-open");
+        menuToggle.setAttribute("aria-expanded", String(open));
+        menuToggle.setAttribute("aria-label", open ? "Cerrar navegación" : "Abrir navegación");
+      });
+      document.querySelectorAll(".side-nav a, .module-card, .brand").forEach(function (link) {
+        link.addEventListener("click", function () {
+          document.body.classList.remove("nav-open");
+          menuToggle.setAttribute("aria-expanded", "false");
+          menuToggle.setAttribute("aria-label", "Abrir navegación");
+        });
+      });
+
+      var search = document.getElementById("siteSearch");
+      var searchable = Array.prototype.slice.call(document.querySelectorAll(".searchable"));
+      var noResults = document.getElementById("noResults");
+      search.addEventListener("input", function () {
+        var query = search.value.trim().toLocaleLowerCase("es");
+        var shown = 0;
+        searchable.forEach(function (section) {
+          var match = !query || section.textContent.toLocaleLowerCase("es").indexOf(query) !== -1;
+          section.hidden = !match;
+          if (match) shown += 1;
+        });
+        noResults.style.display = shown ? "none" : "block";
+      });
+
+      function feedback(id, message, good) {
+        var target = document.getElementById(id);
+        target.textContent = message;
+        target.className = "feedback " + (good ? "good" : "bad");
+      }
+
+      document.querySelectorAll("[data-check]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          var kind = button.getAttribute("data-check");
+          if (kind === "etl") {
+            var answer = document.getElementById("etlCheck").value;
+            feedback("etlFeedback", answer === "ELT" ? "¡Correcto! Se carga primero y se transforma en el destino: ELT." : "Revisa el orden: cargar primero y transformar después corresponde a ELT.", answer === "ELT");
+          } else if (kind === "sales") {
+            var amount = Number(document.getElementById("salesAnswer").value);
+            feedback("salesFeedback", amount === 940 ? "¡Correcto! 2×150 + 1×400 + 3×80 = 940." : "Todavía no: multiplica cada cantidad por su precio y luego suma. (El total esperado es 940.)", amount === 940);
+          } else if (kind === "quality") {
+            var quality = document.getElementById("qualityAnswer").value;
+            feedback("qualityFeedback", quality === "quarantine" ? "¡Correcto! Conserva los válidos y deja los rechazos identificados con su motivo." : "Conviene conservar trazabilidad: no aceptar todo ni borrar los registros rechazados sin explicación.", quality === "quarantine");
+          } else if (kind === "architecture") {
+            var text = document.getElementById("architectureAnswer").value.toLocaleLowerCase("es");
+            var checks = [
+              { terms: ["csv", "archivo", "fuente"], label: "fuente" },
+              { terms: ["adls", "lake", "raw", "blob"], label: "almacenamiento o zona RAW" },
+              { terms: ["adf", "airflow", "orquest", "dag", "horario"], label: "orquestación" },
+              { terms: ["valid", "transform", "databricks", "limpi"], label: "validación o transformación" },
+              { terms: ["cuarentena", "rechaz", "inválid", "invalid"], label: "manejo de inválidos" },
+              { terms: ["power bi", "bi", "tablero", "gold", "resumen"], label: "consumo analítico" }
+            ];
+            var missing = checks.filter(function (check) {
+              return !check.terms.some(function (term) { return text.indexOf(term) !== -1; });
+            }).map(function (check) { return check.label; });
+            feedback("architectureFeedback", missing.length ? "Buen inicio. Considera añadir: " + missing.join(", ") + "." : "¡Buen bosquejo! Incluiste fuente, almacenamiento, orquestación, transformación, rechazados y consumo.", missing.length === 0);
+          } else if (kind === "json") {
+            try {
+              var payload = JSON.parse(document.getElementById("jsonInput").value);
+              var valid = payload && typeof payload === "object" && !Array.isArray(payload)
+                && typeof payload.event_id === "string" && payload.event_id.length > 0
+                && typeof payload.amount === "number" && Number.isFinite(payload.amount);
+              feedback("jsonFeedback", valid ? "JSON válido para este ejercicio: contiene event_id de texto y amount numérico. En producción también validarías esquema, rangos y errores." : "El JSON se puede leer, pero falta un event_id de texto o un amount numérico.", valid);
+            } catch (error) {
+              feedback("jsonFeedback", "JSON no válido. Revisa comillas dobles, comas y llaves.", false);
+            }
+          }
+        });
+      });
+
+      var navLinks = Array.prototype.slice.call(document.querySelectorAll(".side-nav a"));
+      var pipelineFrame = document.getElementById("pipelineFrame");
+      if (pipelineFrame) {
+        pipelineFrame.srcdoc = `<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#f6f8fa;color:#1f2328;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.board{max-width:980px;margin:auto}.flow{display:grid;grid-template-columns:repeat(5,minmax(110px,1fr));align-items:center;gap:12px}
+.node{position:relative;min-height:84px;padding:12px;border:1px solid #d1d9e0;border-radius:12px;background:#fff;color:#1f2328;text-align:left;cursor:pointer;box-shadow:0 2px 6px #1f23280a;transition:.18s}
+.node:hover,.node.active{border-color:#8250df;box-shadow:0 5px 16px #8250df22;transform:translateY(-2px)}
+.node.active{outline:2px solid #8250df33}.step{display:block;margin-bottom:5px;color:#8250df;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.name{display:block;font-weight:750}.hint{display:block;margin-top:3px;color:#59636e;font-size:11px}
+.detail{min-height:66px;margin-top:15px;padding:12px 15px;border:1px solid #d1d9e0;border-left:4px solid #8250df;border-radius:10px;background:white}
+.detail b{display:block;margin-bottom:3px}.detail p{margin:0;color:#59636e}
+.legend{display:flex;gap:8px;align-items:center;margin-top:10px;color:#59636e;font-size:11px}.dot{width:8px;height:8px;border-radius:50%;background:#8250df}
+@media(max-width:650px){body{padding:14px}.flow{grid-template-columns:1fr;gap:7px}.node{min-height:65px}.node:not(:last-child):after{content:"↓";position:absolute;z-index:1;bottom:-14px;left:50%;color:#8250df;font-weight:800}.detail{margin-top:12px}}
+</style></head><body><main class="board">
+<div class="flow" aria-label="Etapas interactivas del pipeline">
+<button class="node active" type="button" aria-pressed="true" data-title="1 · Fuente" data-detail="Ventas CSV y una API son ejemplos de fuentes. La ingesta registra su origen y momento de llegada."><span class="step">01 · Entrada</span><span class="name">CSV / API</span><span class="hint">Datos de origen</span></button>
+<button class="node" type="button" aria-pressed="false" data-title="2 · Orquestación" data-detail="ADF o Airflow coordina dependencias, horarios, fallos y monitoreo; no reemplaza el motor de transformación."><span class="step">02 · Coordina</span><span class="name">ADF / DAG</span><span class="hint">Orden y triggers</span></button>
+<button class="node" type="button" aria-pressed="false" data-title="3 · Procesamiento" data-detail="Databricks puede validar esquema, corregir tipos, relacionar tablas y enviar registros inválidos a cuarentena."><span class="step">03 · Transforma</span><span class="name">Databricks</span><span class="hint">Validación y reglas</span></button>
+<button class="node" type="button" aria-pressed="false" data-title="4 · Almacenamiento" data-detail="ADLS conserva archivos; Delta Lake puede añadir controles transaccionales a las tablas analíticas."><span class="step">04 · Conserva</span><span class="name">ADLS / Delta</span><span class="hint">RAW → Silver → Gold</span></button>
+<button class="node" type="button" aria-pressed="false" data-title="5 · Consumo" data-detail="Power BI consulta resultados agregados. Publica solo la información que cada audiencia necesita y tiene permiso para ver."><span class="step">05 · Comunica</span><span class="name">Power BI</span><span class="hint">Indicadores y análisis</span></button>
+</div>
+<section class="detail" aria-live="polite"><b id="detailTitle">1 · Fuente</b><p id="detailText">Ventas CSV y una API son ejemplos de fuentes. La ingesta registra su origen y momento de llegada.</p></section>
+<div class="legend"><span class="dot"></span> Selecciona cualquier etapa para inspeccionar el flujo</div>
+</main>
+<script>
+document.querySelectorAll(".node").forEach(function(node){node.addEventListener("click",function(){document.querySelectorAll(".node").forEach(function(item){item.classList.remove("active");item.setAttribute("aria-pressed","false")});node.classList.add("active");node.setAttribute("aria-pressed","true");document.getElementById("detailTitle").textContent=node.dataset.title;document.getElementById("detailText").textContent=node.dataset.detail})});
+<\/script></body></html>`;
+      }
+      if ("IntersectionObserver" in window) {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            navLinks.forEach(function (link) {
+              var active = link.getAttribute("href") === "#" + entry.target.id;
+              if (active) link.classList.add("active");
+              else link.classList.remove("active");
+            });
+          });
+        }, { rootMargin: "-20% 0px -70% 0px" });
+        searchable.forEach(function (section) { observer.observe(section); });
+      }
+    }());
+  </script>
+</body>
+</html>
