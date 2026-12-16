@@ -8,6 +8,7 @@ Repositorio personal para organizar y ampliar los apuntes del curso de Data Engi
   - **Clase 1 — Introducción a la Ingeniería de Datos:** fundamentos, almacenamiento, calidad, roles, herramientas y metodologías.
   - **Clase 2 — Conceptos clave en Ingeniería de Datos:** pipelines y orquestación, BI clásico, ETL/ELT, Big Data, Lakehouse, streaming y gobernanza.
   - **Checkpoint — Herramientas en la nube:** equivalencias entre herramientas de práctica, Azure y AWS; costos, Colab y APIs.
+- [Curso web interactivo](curso-data-engineering.html): guía navegable con ejercicios locales de SQL, ETL/ELT, JSON y arquitectura.
 
 ## Cómo se organiza
 
