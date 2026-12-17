@@ -285,6 +285,23 @@
             <tr><td>Tipo de dato</td><td>entero, decimal, texto, fecha</td><td>Evita valores incompatibles</td></tr>
           </tbody></table></div>
           <p><strong>SQL</strong> permite consultar y modificar datos relacionales. CRUD resume las operaciones: crear, leer, actualizar y borrar. Antes de ejecutar un <code>DELETE</code>, verifica el filtro <code>WHERE</code>; sin él, podrías afectar todas las filas.</p>
+          <div class="callout info">
+            <strong>Notas parciales de la clase en curso — diagramas ER y normalización.</strong>
+            <p>Un <strong>diagrama entidad-relación (ERD)</strong> es el mapa de la base: las entidades suelen convertirse en tablas, sus atributos en columnas y las relaciones se implementan con claves. Una relación puede ser <strong>1:1</strong> (una persona y su perfil único), <strong>1:N</strong> (un cliente tiene muchos pedidos) o <strong>N:M</strong> (un pedido incluye productos que aparecen en muchos pedidos); una tabla puente como <code>detalle_pedido</code> representa esta última. SQL convierte el diseño en tablas, claves primarias y foráneas, tipos y restricciones.</p>
+            <details><summary>Ejemplo SQL: pedido y tabla puente</summary><pre><code class="language-sql">CREATE TABLE pedido (
+  pedido_id INTEGER PRIMARY KEY,
+  cliente_id INTEGER NOT NULL REFERENCES cliente(cliente_id)
+);
+
+CREATE TABLE detalle_pedido (
+  pedido_id INTEGER NOT NULL REFERENCES pedido(pedido_id),
+  producto_id INTEGER NOT NULL REFERENCES producto(producto_id),
+  cantidad INTEGER NOT NULL CHECK (cantidad &gt; 0),
+  PRIMARY KEY (pedido_id, producto_id)
+);</code></pre></details>
+            <p><strong>Normalizar</strong> reduce repeticiones innecesarias y anomalías al insertar, actualizar o borrar. <strong>Primera forma normal (1FN):</strong> un valor atómico por celda, no una lista de productos en una columna. <strong>Segunda forma normal (2FN):</strong> cumple 1FN y cada atributo no clave depende de toda la clave; en una clave compuesta de detalle de pedido, el nombre del producto depende solo de <code>producto_id</code>, así que pertenece a <code>producto</code>. <strong>Tercera forma normal (3FN):</strong> cumple 2FN y evita que un atributo no clave dependa de otro no clave; si <code>ciudad_id</code> determina la provincia, puede guardarse provincia en <code>ciudad</code>, en vez de repetirla por cliente.</p>
+            <p>Una regla mnemotécnica: cada atributo depende de <em>la clave, de toda la clave y nada más que la clave</em>. Estas formas normales orientan sobre todo el diseño transaccional; no son una receta rígida para todos los modelos analíticos.</p>
+          </div>
           <h3>Fuentes, formatos y evolución</h3>
           <p>Los datos pueden llegar desde bases relacionales, archivos manuales, APIs, ERP (ventas, compras, inventario y contabilidad) o CRM (interacciones y oportunidades). Los archivos que cambian de columnas, formatos de fecha o tipos sin aviso requieren validación de esquema, tipos, nulos y duplicados. Cuando sea posible, una conexión estable a la fuente reduce estos riesgos.</p>
           <p>La disciplina evolucionó desde mainframes y bases relacionales/SQL hacia Data Warehouses, procesamiento distribuido con Hadoop y plataformas cloud con automatización y streaming. Las herramientas no eliminan la necesidad de entender la fuente y el objetivo.</p>
@@ -334,6 +351,20 @@
             <p><strong>OLTP</strong> es la parte operativa: registra una transacción a medida que ocurre. Por ejemplo, la caja del supermercado registra cada compra y actualiza el inventario. Sus datos son actuales y detallados; una estructura normalizada ayuda a reducir redundancia y cuidar la integridad de cada operación.</p>
             <p><strong>OLAP</strong> es la parte analítica: reúne datos de muchas operaciones para responder preguntas del negocio. Por ejemplo: “¿cuánto vendió cada tienda esta semana, por producto?”. Suele conservar historia; puede recibir cargas batch periódicas y presentar datos consolidados o resumidos. Su estructura puede estar desnormalizada o parcialmente normalizada, con redundancia controlada para agilizar consultas.</p>
             <p><strong>No compiten:</strong> OLTP hace posible la operación diaria; OLAP analiza sus resultados. Un Data Warehouse suele cumplir el rol OLAP y alimentarse desde uno o más sistemas operacionales. Estas son notas provisionales; se ampliarán con el resto de la clase.</p>
+          </div>
+          <div class="callout info">
+            <strong>Notas parciales de la clase en curso — modelo estrella y copo de nieve.</strong>
+            <p>En un modelo dimensional, una tabla de <strong>hechos</strong> registra eventos o medidas —por ejemplo, unidades e importe de una venta— y las <strong>dimensiones</strong> aportan contexto —cliente, producto y fecha—. Un diagrama con hechos conectados directamente a las dimensiones es una <strong>estrella</strong>. Sus dimensiones suelen incluir juntas sus descripciones (por ejemplo, ciudad dentro de cliente y categoría dentro de producto), lo que facilita consultas con menos joins, aunque algunos atributos se repitan.</p>
+            <pre><code>ESTRELLA
+ DIM_CLIENTE     DIM_FECHA     DIM_PRODUCTO
+       \             |             /
+              HECHOS_VENTAS</code></pre>
+            <p>En un <strong>copo de nieve</strong>, se separan y normalizan partes de las dimensiones: cliente se relaciona con ciudad y producto con categoría. Así se reduce la repetición y los atributos compartidos se mantienen en un solo lugar, a cambio de más tablas y joins. El diagrama de la clase con <code>HECHOS_VENTAS</code>, <code>DIM_CLIENTE</code>, <code>DIM_PRODUCTO</code>, <code>DIM_FECHA</code>, <code>DIM_CIUDAD</code> y <code>DIM_CATEGORIA</code> es un ejemplo de copo de nieve.</p>
+            <pre><code>COPO DE NIEVE
+HECHOS_VENTAS → DIM_CLIENTE → DIM_CIUDAD
+              → DIM_PRODUCTO → DIM_CATEGORIA
+              → DIM_FECHA</code></pre>
+            <p><strong>No confundir:</strong> un ERD es el mapa que representa tablas y relaciones; puede mostrar modelos OLTP o analíticos. Estrella/copo de nieve son patrones dimensionales, mientras que 1FN/2FN/3FN son formas normales. Una estrella suele simplificar análisis; un copo puede reducir repetición y ayudar al mantenimiento. La elección depende del uso y la plataforma.</p>
           </div>
           <p>BI tradicional sigue siendo útil para informes estables, históricos y gobernados. Las arquitecturas modernas amplían las opciones cuando hay más formatos, volumen o necesidad de menor latencia; no vuelven obsoleto todo Data Warehouse.</p>
         </section>

@@ -30,6 +30,38 @@ Una tabla organiza datos en **filas** (registros) y **columnas** (campos). Las b
 
 **Ejemplo:** `clientes.id_cliente` identifica a cada cliente; `ventas.cliente_id` indica quién realizó cada compra.
 
+### Diagramas entidad-relación y normalización
+
+Un **diagrama entidad-relación (ERD)** es el mapa de una base de datos relacional. Las entidades suelen convertirse en tablas; sus atributos, en columnas; y sus relaciones se representan mediante claves y cardinalidades:
+
+- **1:1:** una fila de una entidad se relaciona con una de la otra.
+- **1:N:** un cliente puede tener muchos pedidos; cada pedido pertenece a un cliente.
+- **N:M:** un pedido puede incluir muchos productos y un producto puede aparecer en muchos pedidos. Se representa con una tabla puente, por ejemplo `detalle_pedido`.
+
+SQL implementa este modelo mediante `CREATE TABLE`, claves primarias y foráneas, tipos y restricciones (`NOT NULL`, `UNIQUE`, `CHECK`). El ERD es el diseño visual; SQL define y aplica el esquema en la base.
+
+```sql
+CREATE TABLE pedido (
+    pedido_id INTEGER PRIMARY KEY,
+    cliente_id INTEGER NOT NULL REFERENCES cliente(cliente_id)
+);
+
+CREATE TABLE detalle_pedido (
+    pedido_id INTEGER NOT NULL REFERENCES pedido(pedido_id),
+    producto_id INTEGER NOT NULL REFERENCES producto(producto_id),
+    cantidad INTEGER NOT NULL CHECK (cantidad > 0),
+    PRIMARY KEY (pedido_id, producto_id)
+);
+```
+
+La **normalización** organiza las tablas para reducir repetición innecesaria y evitar anomalías al insertar, actualizar o borrar datos:
+
+1. **Primera forma normal (1FN):** cada celda contiene un valor atómico; no se guardan listas de productos o grupos repetidos dentro de una misma fila.
+2. **Segunda forma normal (2FN):** cumple 1FN y cada atributo que no es clave depende de la clave completa. Importa especialmente cuando la clave primaria es compuesta: en `detalle_pedido`, `nombre_producto` depende de `producto_id`, no de la combinación completa `(pedido_id, producto_id)`, por lo que corresponde a `producto`.
+3. **Tercera forma normal (3FN):** cumple 2FN y los atributos no clave no dependen de otros atributos no clave. Por ejemplo, si `ciudad_id` determina la provincia, guardar y repetir la provincia por cada cliente crea una dependencia transitiva; se puede modelar en una tabla `ciudad`.
+
+Una frase mnemotécnica es que cada atributo depende de **la clave, de toda la clave y nada más que la clave**. Las formas normales orientan el diseño, especialmente de sistemas transaccionales, pero no son una receta rígida para todos los modelos analíticos.
+
 ### Tipos de datos y formatos
 
 - **Estructurados:** esquema fijo de filas y columnas; por ejemplo, tablas SQL.
@@ -716,3 +748,33 @@ El material menciona una prueba de Databricks de 14 días; su disponibilidad, al
 | Ejemplo | Registrar una compra en caja | Comparar ventas por tienda, semana y producto |
 
 **Cómo se relacionan:** no son opciones rivales. OLTP permite que la operación diaria funcione; OLAP usa datos extraídos de uno o más sistemas operacionales para estudiar tendencias y resultados. Un Data Warehouse suele cumplir el papel analítico OLAP. Las cargas batch son frecuentes, aunque la arquitectura puede variar según la necesidad de actualización.
+
+## Diagramas ER y modelos dimensionales: estrella y copo de nieve
+
+Un ERD puede dibujar tanto un modelo relacional de OLTP como uno analítico. La notación muestra entidades/tablas, atributos y relaciones; las cardinalidades 1:1, 1:N y N:M explican cuántos registros se vinculan. En una aplicación, por ejemplo, `cliente` se relaciona 1:N con `pedido`. Un pedido y un producto tienen una relación N:M, que se resuelve con `detalle_pedido`.
+
+En un modelo dimensional, la tabla de **hechos** guarda eventos o medidas —por ejemplo, unidades e importe por venta— y las **dimensiones** describen su contexto —cliente, producto y fecha—. La captura de ventas con una tabla de hechos conectada directamente a cliente, producto y fecha representa un **esquema estrella**:
+
+```text
+                  DIM_CLIENTE
+                       |
+DIM_FECHA — HECHOS_VENTAS — DIM_PRODUCTO
+```
+
+En una estrella, los atributos de cliente y producto suelen estar juntos dentro de sus respectivas dimensiones, por ejemplo ciudad dentro de `DIM_CLIENTE` y categoría dentro de `DIM_PRODUCTO`. Esto suele hacer las consultas más simples y requiere menos joins, aunque puede repetir atributos.
+
+El **copo de nieve** separa atributos de una dimensión en tablas relacionadas y normalizadas. Por ejemplo, `DIM_CLIENTE` guarda `ciudad_key` y apunta a `DIM_CIUDAD`; `DIM_PRODUCTO` guarda `categoria_key` y apunta a `DIM_CATEGORIA`. El diagrama recibido con `HECHOS_VENTAS`, `DIM_CLIENTE`, `DIM_PRODUCTO`, `DIM_FECHA`, `DIM_CIUDAD` y `DIM_CATEGORIA` es un ejemplo de este patrón:
+
+```text
+DIM_FECHA ─┐
+DIM_CLIENTE ─ HECHOS_VENTAS ─ DIM_PRODUCTO
+    |                              |
+ DIM_CIUDAD                  DIM_CATEGORIA
+```
+
+| Diseño | Ventaja típica | Trade-off típico |
+|---|---|---|
+| Estrella | Menos tablas y joins; modelo sencillo para consultar | Algunos atributos descriptivos se repiten |
+| Copo de nieve | Reduce repetición y permite mantener atributos compartidos en un solo lugar | Más tablas y joins; consultas y modelo algo más complejos |
+
+No hay un patrón universalmente mejor. La elección depende de las necesidades de consulta, mantenimiento, consistencia y plataforma. **Estrella/copo de nieve** son patrones de modelado dimensional; **1FN/2FN/3FN** son formas normales; un **ERD** es el diagrama que puede representar ambos tipos de modelos. En analítica es frecuente desnormalizar dimensiones para facilitar consultas; el copo de nieve normaliza parte de ellas.
