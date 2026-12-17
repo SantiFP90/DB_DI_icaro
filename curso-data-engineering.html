@@ -354,17 +354,23 @@ CREATE TABLE detalle_pedido (
           </div>
           <div class="callout info">
             <strong>Notas parciales de la clase en curso — modelo estrella y copo de nieve.</strong>
-            <p>En un modelo dimensional, una tabla de <strong>hechos</strong> registra eventos o medidas —por ejemplo, unidades e importe de una venta— y las <strong>dimensiones</strong> aportan contexto —cliente, producto y fecha—. Un diagrama con hechos conectados directamente a las dimensiones es una <strong>estrella</strong>. Sus dimensiones suelen incluir juntas sus descripciones (por ejemplo, ciudad dentro de cliente y categoría dentro de producto), lo que facilita consultas con menos joins, aunque algunos atributos se repitan.</p>
+            <p>En un modelo dimensional, una tabla de <strong>hechos</strong> registra eventos o medidas —por ejemplo, cantidad, importe, descuento y costo por venta— y las <strong>dimensiones</strong> aportan contexto —cliente, producto, fecha y sucursal—. Un diagrama con hechos conectados directamente a las dimensiones es una <strong>estrella</strong>.</p>
             <pre><code>ESTRELLA
  DIM_CLIENTE     DIM_FECHA     DIM_PRODUCTO
        \             |             /
-              HECHOS_VENTAS</code></pre>
-            <p>En un <strong>copo de nieve</strong>, se separan y normalizan partes de las dimensiones: cliente se relaciona con ciudad y producto con categoría. Así se reduce la repetición y los atributos compartidos se mantienen en un solo lugar, a cambio de más tablas y joins. El diagrama de la clase con <code>HECHOS_VENTAS</code>, <code>DIM_CLIENTE</code>, <code>DIM_PRODUCTO</code>, <code>DIM_FECHA</code>, <code>DIM_CIUDAD</code> y <code>DIM_CATEGORIA</code> es un ejemplo de copo de nieve.</p>
+          VENTAS (hechos)
+                |
+           DIM_SUCURSAL</code></pre>
+            <p>Por ejemplo, <code>DIM_FECHA</code> puede guardar día, mes, trimestre y año; <code>DIM_CLIENTE</code>, nombre, segmento, ciudad y país; <code>DIM_PRODUCTO</code>, nombre, categoría, precio, proveedor y marca; y <code>DIM_SUCURSAL</code>, nombre, ubicación, ciudad, tamaño y región. Así se consulta cantidad e importe por producto, sucursal y periodo. Incluye datos personales como correo solo si son necesarios; aplica minimización, permisos adecuados y las reglas de privacidad. En una estrella, las descripciones suelen quedar juntas en cada dimensión: resulta más sencillo consultar y hay menos joins, aunque algunos atributos puedan repetirse.</p>
+            <p>El <strong>copo de nieve</strong> es una variante: los hechos siguen conectados a las dimensiones principales, pero algunas se normalizan en subdimensiones para reducir repetición. Por ejemplo, <code>DIM_CLIENTE</code> se conecta con <code>DIM_CIUDAD</code>, y la rama de producto puede continuar de producto a categoría y a departamento:</p>
             <pre><code>COPO DE NIEVE
-HECHOS_VENTAS → DIM_CLIENTE → DIM_CIUDAD
-              → DIM_PRODUCTO → DIM_CATEGORIA
-              → DIM_FECHA</code></pre>
-            <p><strong>No confundir:</strong> un ERD es el mapa que representa tablas y relaciones; puede mostrar modelos OLTP o analíticos. Estrella/copo de nieve son patrones dimensionales, mientras que 1FN/2FN/3FN son formas normales. Una estrella suele simplificar análisis; un copo puede reducir repetición y ayudar al mantenimiento. La elección depende del uso y la plataforma.</p>
+VENTAS (hechos)
+├── DIM_FECHA
+├── DIM_CLIENTE → DIM_CIUDAD
+├── DIM_PRODUCTO → DIM_CATEGORIA → DIM_DEPARTAMENTO
+└── DIM_SUCURSAL</code></pre>
+            <p>El copo facilita mantener jerarquías y atributos compartidos en un solo lugar, a cambio de más tablas y joins, lo que puede hacer la consulta menos intuitiva o afectar su rendimiento según el motor y la consulta.</p>
+            <p><strong>No confundir:</strong> un ERD es el mapa que representa tablas y relaciones; puede mostrar modelos OLTP o analíticos. Estrella/copo de nieve son patrones dimensionales, mientras que 1FN/2FN/3FN son formas normales. La estrella prioriza simplicidad de consulta; el copo reduce repetición en dimensiones. La elección depende del uso y la plataforma.</p>
           </div>
           <p>BI tradicional sigue siendo útil para informes estables, históricos y gobernados. Las arquitecturas modernas amplían las opciones cuando hay más formatos, volumen o necesidad de menor latencia; no vuelven obsoleto todo Data Warehouse.</p>
         </section>

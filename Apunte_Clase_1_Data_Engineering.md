@@ -753,28 +753,33 @@ El material menciona una prueba de Databricks de 14 días; su disponibilidad, al
 
 Un ERD puede dibujar tanto un modelo relacional de OLTP como uno analítico. La notación muestra entidades/tablas, atributos y relaciones; las cardinalidades 1:1, 1:N y N:M explican cuántos registros se vinculan. En una aplicación, por ejemplo, `cliente` se relaciona 1:N con `pedido`. Un pedido y un producto tienen una relación N:M, que se resuelve con `detalle_pedido`.
 
-En un modelo dimensional, la tabla de **hechos** guarda eventos o medidas —por ejemplo, unidades e importe por venta— y las **dimensiones** describen su contexto —cliente, producto y fecha—. La captura de ventas con una tabla de hechos conectada directamente a cliente, producto y fecha representa un **esquema estrella**:
+En un modelo dimensional, la tabla de **hechos** guarda eventos o medidas —por ejemplo, unidades, importe, descuento y costo por venta— y las **dimensiones** describen su contexto —cliente, producto, fecha y sucursal—. La imagen de ventas con una tabla de hechos conectada directamente a estas dimensiones representa un **esquema estrella**:
 
 ```text
                   DIM_CLIENTE
                        |
-DIM_FECHA — HECHOS_VENTAS — DIM_PRODUCTO
+DIM_FECHA — VENTAS (hechos) — DIM_PRODUCTO
+                       |
+                  DIM_SUCURSAL
 ```
 
-En una estrella, los atributos de cliente y producto suelen estar juntos dentro de sus respectivas dimensiones, por ejemplo ciudad dentro de `DIM_CLIENTE` y categoría dentro de `DIM_PRODUCTO`. Esto suele hacer las consultas más simples y requiere menos joins, aunque puede repetir atributos.
+Por ejemplo, `DIM_FECHA` puede describir día, mes, trimestre y año; `DIM_CLIENTE`, nombre, segmento, ciudad y país; `DIM_PRODUCTO`, nombre, categoría, precio, proveedor y marca; y `DIM_SUCURSAL`, nombre, ubicación, ciudad, tamaño y región. Así, la pregunta “¿qué cantidad e importe se vendieron por producto y sucursal este mes?” combina las medidas de `VENTAS` con las descripciones de sus dimensiones. Solo se deben incluir atributos personales como un correo electrónico si existe una necesidad legítima; aplica minimización, acceso restringido y las políticas de privacidad correspondientes.
 
-El **copo de nieve** separa atributos de una dimensión en tablas relacionadas y normalizadas. Por ejemplo, `DIM_CLIENTE` guarda `ciudad_key` y apunta a `DIM_CIUDAD`; `DIM_PRODUCTO` guarda `categoria_key` y apunta a `DIM_CATEGORIA`. El diagrama recibido con `HECHOS_VENTAS`, `DIM_CLIENTE`, `DIM_PRODUCTO`, `DIM_FECHA`, `DIM_CIUDAD` y `DIM_CATEGORIA` es un ejemplo de este patrón:
+En una estrella, esos atributos descriptivos suelen estar juntos en su dimensión, por ejemplo ciudad dentro de `DIM_CLIENTE` y categoría dentro de `DIM_PRODUCTO`. Esto suele hacer las consultas más sencillas, con menos joins, aunque algunos valores descriptivos puedan repetirse.
+
+El **copo de nieve** es una variación de la estrella: mantiene los hechos conectados a dimensiones principales, pero normaliza algunas de ellas en subdimensiones para reducir repeticiones. Por ejemplo, `DIM_CLIENTE` puede apuntar a `DIM_CIUDAD`; y la rama del producto puede continuar desde `DIM_PRODUCTO` a `DIM_CATEGORIA` y luego a `DIM_DEPARTAMENTO`. Este último diagrama de la clase muestra justamente esa rama de producto:
 
 ```text
-DIM_FECHA ─┐
-DIM_CLIENTE ─ HECHOS_VENTAS ─ DIM_PRODUCTO
-    |                              |
- DIM_CIUDAD                  DIM_CATEGORIA
+VENTAS (hechos)
+├── DIM_FECHA
+├── DIM_CLIENTE ── DIM_CIUDAD
+├── DIM_PRODUCTO ── DIM_CATEGORIA ── DIM_DEPARTAMENTO
+└── DIM_SUCURSAL
 ```
 
 | Diseño | Ventaja típica | Trade-off típico |
 |---|---|---|
-| Estrella | Menos tablas y joins; modelo sencillo para consultar | Algunos atributos descriptivos se repiten |
-| Copo de nieve | Reduce repetición y permite mantener atributos compartidos en un solo lugar | Más tablas y joins; consultas y modelo algo más complejos |
+| Estrella | Menos tablas y joins; modelo sencillo e intuitivo para consultar | Algunos atributos descriptivos pueden repetirse |
+| Copo de nieve | Reduce repetición y facilita mantener jerarquías y atributos compartidos en un solo lugar | Más tablas y joins; consulta y modelo menos directos, y el rendimiento puede verse afectado según el motor y la consulta |
 
 No hay un patrón universalmente mejor. La elección depende de las necesidades de consulta, mantenimiento, consistencia y plataforma. **Estrella/copo de nieve** son patrones de modelado dimensional; **1FN/2FN/3FN** son formas normales; un **ERD** es el diagrama que puede representar ambos tipos de modelos. En analítica es frecuente desnormalizar dimensiones para facilitar consultas; el copo de nieve normaliza parte de ellas.
