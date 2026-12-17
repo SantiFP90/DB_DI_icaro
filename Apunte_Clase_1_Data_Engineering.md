@@ -813,14 +813,18 @@ Las dimensiones pueden cambiar: por ejemplo, un cliente ficticio, Carlos, cambia
 | SCD 1 | Se sobrescribe el dato en la misma fila. No se guarda historial del valor anterior. | El valor actual, no qué valor regía antes. |
 | SCD 2 | Se inserta una nueva fila con una clave sustituta y fechas de vigencia; la versión anterior se conserva y se cierra. | El valor actual y el valor que regía en una fecha histórica. |
 
-Ejemplo de SCD 2 para Carlos: la fila con ciudad Guadalajara tiene vigencia hasta el 31/01/2025; una nueva fila para Córdoba comienza el 01/02/2025 y queda marcada como actual.
+**Antes del cambio:** una única fila tiene `cliente_id = C001`, nombre `Carlos` y ciudad `Guadalajara`.
+
+**Después con SCD 1:** se reemplaza Guadalajara por Córdoba en esa misma fila. Una consulta ve Córdoba, pero la ciudad anterior ya no está en la dimensión.
+
+**Después con SCD 2:** se conserva la fila anterior y se agrega una versión nueva con otra clave sustituta:
 
 ```text
 cliente_key | cliente_id | ciudad     | valid_from | valid_to   | is_current
-101         | C-001      | Guadalajara| 2024-01-01 | 2025-01-31 | false
-205         | C-001      | Córdoba    | 2025-02-01 | NULL       | true
+101         | C001       | Guadalajara| 2025-01-01 | 2025-01-31 | No
+205         | C001       | Córdoba    | 2025-02-01 | NULL       | Sí
 ```
 
-`cliente_id` identifica a la persona en el sistema de origen; `cliente_key` es la clave sustituta que identifica cada versión dimensional. En una tabla de hechos con fecha, se asigna la versión de cliente que estaba vigente en la fecha del hecho. Así una venta de enero conserva Guadalajara aunque Carlos hoy figure en Córdoba.
+`cliente_id` identifica a Carlos en el sistema de origen; `cliente_key` es la clave sustituta que identifica cada versión dimensional. Una venta histórica debe guardar la clave sustituta de la versión vigente en la fecha del hecho: una venta de enero apunta a `cliente_key = 101` (Guadalajara), mientras una venta desde febrero apunta a `cliente_key = 205` (Córdoba). Así, los informes históricos reflejan la ciudad del cliente cuando ocurrió cada venta.
 
 El diseño responde a la pregunta de negocio: si solo importa el estado actual, SCD 1 puede ser suficiente; si importa reconstruir el estado histórico al momento de cada venta o evento, SCD 2 conserva esa historia. No todos los atributos necesitan la misma estrategia.
