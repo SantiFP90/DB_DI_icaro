@@ -372,6 +372,25 @@ VENTAS (hechos)
             <p>El copo facilita mantener jerarquías y atributos compartidos en un solo lugar, a cambio de más tablas y joins, lo que puede hacer la consulta menos intuitiva o afectar su rendimiento según el motor y la consulta.</p>
             <p><strong>No confundir:</strong> un ERD es el mapa que representa tablas y relaciones; puede mostrar modelos OLTP o analíticos. Estrella/copo de nieve son patrones dimensionales, mientras que 1FN/2FN/3FN son formas normales. La estrella prioriza simplicidad de consulta; el copo reduce repetición en dimensiones. La elección depende del uso y la plataforma.</p>
           </div>
+          <div class="callout info" id="loading-scd-notes">
+            <strong>Notas parciales de la clase en curso — cargas y dimensiones lentamente cambiantes.</strong>
+            <p><strong>Carga inicial:</strong> poblar el DW desde cero con todo el histórico disponible, normalmente al comenzar. <strong>Full refresh:</strong> volver a leer y reemplazar la tabla completa en cada recarga; es sencillo y refleja el snapshot del origen, pero procesa todos los registros. No son lo mismo: la carga inicial establece el punto de partida histórico; el full refresh puede repetirse.</p>
+            <div class="table-wrap"><table><thead><tr><th>Estrategia</th><th>Qué cambia</th><th>Límite a considerar</th></tr></thead><tbody>
+              <tr><td>Incremental append</td><td>Añade registros nuevos desde el último watermark (marca de progreso).</td><td>No aplica por sí solo correcciones existentes ni descubre borrados físicos.</td></tr>
+              <tr><td>Upsert / MERGE</td><td>Por clave estable, inserta nuevos y actualiza existentes modificados.</td><td>La extracción debe traer cambios y la clave debe ser consistente.</td></tr>
+            </tbody></table></div>
+            <p>Ejemplo: el origen trae 7 filas; 2 son nuevas y 1 corrige una existente. Append procesa las 2 nuevas y omite la corrección; upsert procesa 3 (2 inserciones + 1 actualización); full refresh procesa las 7. Para detectar borrados hacen falta eventos CDC, tombstones o marcas de borrado lógico; sin ellos, reconcilia con la fuente o programa un full periódico. Una clave estable y un watermark controlado permiten reintentos idempotentes, sin duplicados.</p>
+            <p><strong>SCD (Slowly Changing Dimensions)</strong> define cómo conservar cambios de atributos descriptivos. Imagina que Carlos cambia de Guadalajara a Córdoba:</p>
+            <div class="table-wrap"><table><thead><tr><th>Tipo</th><th>Estrategia</th><th>Historia que queda</th></tr></thead><tbody>
+              <tr><td>SCD 0</td><td>No actualizar el atributo original, como la fecha de nacimiento registrada.</td><td>Se conserva el valor original.</td></tr>
+              <tr><td>SCD 1</td><td>Sobrescribir la fila con el valor nuevo.</td><td>Solo queda el valor actual.</td></tr>
+              <tr><td>SCD 2</td><td>Insertar una nueva versión con surrogate key y fechas de vigencia.</td><td>Se conservan los valores históricos.</td></tr>
+            </tbody></table></div>
+            <pre><code>cliente_key | cliente_id | ciudad       | valid_from | valid_to   | is_current
+101         | C-001      | Guadalajara  | 2024-01-01 | 2025-01-31 | false
+205         | C-001      | Córdoba      | 2025-02-01 | NULL       | true</code></pre>
+            <p>Una venta histórica se asocia a la versión vigente en la fecha del hecho; por eso una venta de enero conserva Guadalajara. Elige según la pregunta: “¿cuál es el dato actual?” puede resolverse con SCD 1; “¿qué dato regía cuando ocurrió la venta?” requiere conservar historia, por ejemplo con SCD 2. No todos los atributos requieren la misma estrategia.</p>
+          </div>
           <p>BI tradicional sigue siendo útil para informes estables, históricos y gobernados. Las arquitecturas modernas amplían las opciones cuando hay más formatos, volumen o necesidad de menor latencia; no vuelven obsoleto todo Data Warehouse.</p>
         </section>
 
@@ -567,6 +586,16 @@ FROM ventas_demo;</code></pre></details>
             <select id="qualityAnswer"><option value="">Elige una opción</option><option value="drop">Eliminar silenciosamente los 2 registros y reportar solo 60</option><option value="quarantine">Guardar 60 válidos, identificar los 2 rechazados y registrar el motivo</option><option value="accept">Aceptar todo sin validación</option></select>
             <button class="action" type="button" data-check="quality">Comprobar</button><p class="feedback" id="qualityFeedback" aria-live="polite"></p>
           </div>
+          <div class="practice">
+            <h3>Ejercicio 4: elige una carga y una SCD</h3>
+            <p>El origen tiene 7 filas: 2 nuevas y 1 corregida. Quieres insertar las nuevas y aplicar la corrección. Además, necesitas que cada venta histórica conserve la ciudad que tenía el cliente cuando ocurrió.</p>
+            <label for="loadScdLoad">¿Qué estrategia de carga conviene?</label>
+            <select id="loadScdLoad"><option value="">Elige una opción</option><option value="append">Incremental append</option><option value="upsert">Upsert / MERGE por clave estable</option><option value="full">Full refresh</option></select>
+            <label for="loadScdType">¿Qué tipo SCD conserva el historial de ciudad?</label>
+            <select id="loadScdType"><option value="">Elige una opción</option><option value="0">SCD 0</option><option value="1">SCD 1</option><option value="2">SCD 2</option></select>
+            <button class="action" type="button" data-check="load-scd">Comprobar</button>
+            <p class="feedback" id="loadScdFeedback" aria-live="polite"></p>
+          </div>
           <div class="callout success"><strong>Contexto del apunte:</strong> el ejercicio de ventas original reporta solo resultados agregados: 60 ventas, 173 unidades, total 38.494 (moneda no especificada) y mayor importe por tienda T012 de 4.078. Esas cifras describen el material de estudio; no se incluyen filas originales ni datos de clientes.</div>
         </section>
 
@@ -694,6 +723,14 @@ FROM ventas_demo;</code></pre></details>
           } else if (kind === "quality") {
             var quality = document.getElementById("qualityAnswer").value;
             feedback("qualityFeedback", quality === "quarantine" ? "¡Correcto! Conserva los válidos y deja los rechazos identificados con su motivo." : "Conviene conservar trazabilidad: no aceptar todo ni borrar los registros rechazados sin explicación.", quality === "quarantine");
+          } else if (kind === "load-scd") {
+            var loadStrategy = document.getElementById("loadScdLoad").value;
+            var scdType = document.getElementById("loadScdType").value;
+            var correct = loadStrategy === "upsert" && scdType === "2";
+            feedback("loadScdFeedback", correct
+              ? "¡Correcto! Upsert inserta las 2 nuevas y actualiza la corregida; SCD 2 conserva la versión de ciudad vigente para cada venta."
+              : "Pista: el append no aplica la corrección, y sobrescribir la dimensión pierde la ciudad histórica. Busca la estrategia que hace ambas cosas.",
+            correct);
           } else if (kind === "architecture") {
             var text = document.getElementById("architectureAnswer").value.toLocaleLowerCase("es");
             var checks = [

@@ -783,3 +783,44 @@ VENTAS (hechos)
 | Copo de nieve | Reduce repetición y facilita mantener jerarquías y atributos compartidos en un solo lugar | Más tablas y joins; consulta y modelo menos directos, y el rendimiento puede verse afectado según el motor y la consulta |
 
 No hay un patrón universalmente mejor. La elección depende de las necesidades de consulta, mantenimiento, consistencia y plataforma. **Estrella/copo de nieve** son patrones de modelado dimensional; **1FN/2FN/3FN** son formas normales; un **ERD** es el diagrama que puede representar ambos tipos de modelos. En analítica es frecuente desnormalizar dimensiones para facilitar consultas; el copo de nieve normaliza parte de ellas.
+
+## Cargas de tablas de hechos y dimensiones lentamente cambiantes
+
+Las cargas se diferencian por cuánto leen y qué tipo de cambios capturan:
+
+| Estrategia | Qué hace | Consideración |
+|---|---|---|
+| Carga inicial | Pobla el Data Warehouse desde cero con todo el histórico disponible. Suele hacerse una vez al empezar. | Deja el punto de partida histórico completo. |
+| Incremental append | Añade filas nuevas desde el último watermark (marca de progreso) o punto de corte. | Es eficiente, pero por sí sola no corrige filas existentes ni detecta borrados físicos. |
+| Upsert / `MERGE` | Compara por una clave estable: inserta filas nuevas y actualiza las existentes que cambiaron. | Captura correcciones si la extracción trae las filas modificadas y la clave es consistente. |
+| Full refresh | Vuelve a leer el origen completo y reemplaza o recrea toda la tabla. | Sencillo y refleja el snapshot actual, pero lee y procesa todo. |
+
+**Carga inicial y full refresh no son sinónimos:** ambas pueden mover todo el conjunto, pero la inicial establece la población histórica al comenzar; un full refresh vuelve a reconstruir la tabla completa en ejecuciones posteriores.
+
+**Ejemplo de carga:** el origen tiene 7 filas al ejecutar el pipeline; frente al destino, 2 son nuevas y 1 es una corrección de un registro ya conocido. El append mueve solo las 2 nuevas y deja sin aplicar la corrección. El upsert procesa 3 filas (2 inserciones y 1 actualización). El full refresh vuelve a procesar las 7 filas. Los números representan filas leídas/procesadas, no necesariamente el mismo costo en todos los motores.
+
+Para registrar eliminaciones se necesita recibir esa información: por ejemplo, **CDC** (captura de cambios), un tombstone o un indicador de borrado lógico (*soft delete*). Si la fuente borra una fila sin dejar señal, append y upsert no pueden inferirlo solo de las filas entrantes; se puede reconciliar contra el origen o programar un full refresh periódico.
+
+Para que una ejecución pueda repetirse de forma segura, conviene que append/upsert use una **clave estable** y un watermark controlado. La idempotencia significa que reintentar el mismo lote no genera duplicados ni resultados incorrectos; un `MERGE` por una clave no nula y única suele ayudar, pero no sustituye validar las claves ni manejar cambios y borrados.
+
+### Slowly Changing Dimensions (SCD)
+
+Las dimensiones pueden cambiar: por ejemplo, un cliente ficticio, Carlos, cambia su ciudad de Guadalajara a Córdoba. Las **Slowly Changing Dimensions (SCD)** son estrategias para decidir si se conserva o no la historia de esos atributos:
+
+| Tipo | Qué ocurre ante un cambio | Qué se puede responder |
+|---|---|---|
+| SCD 0 | No se cambia el atributo original; por ejemplo, se conserva la fecha de nacimiento tal como se registró. | El valor original protegido. |
+| SCD 1 | Se sobrescribe el dato en la misma fila. No se guarda historial del valor anterior. | El valor actual, no qué valor regía antes. |
+| SCD 2 | Se inserta una nueva fila con una clave sustituta y fechas de vigencia; la versión anterior se conserva y se cierra. | El valor actual y el valor que regía en una fecha histórica. |
+
+Ejemplo de SCD 2 para Carlos: la fila con ciudad Guadalajara tiene vigencia hasta el 31/01/2025; una nueva fila para Córdoba comienza el 01/02/2025 y queda marcada como actual.
+
+```text
+cliente_key | cliente_id | ciudad     | valid_from | valid_to   | is_current
+101         | C-001      | Guadalajara| 2024-01-01 | 2025-01-31 | false
+205         | C-001      | Córdoba    | 2025-02-01 | NULL       | true
+```
+
+`cliente_id` identifica a la persona en el sistema de origen; `cliente_key` es la clave sustituta que identifica cada versión dimensional. En una tabla de hechos con fecha, se asigna la versión de cliente que estaba vigente en la fecha del hecho. Así una venta de enero conserva Guadalajara aunque Carlos hoy figure en Córdoba.
+
+El diseño responde a la pregunta de negocio: si solo importa el estado actual, SCD 1 puede ser suficiente; si importa reconstruir el estado histórico al momento de cada venta o evento, SCD 2 conserva esa historia. No todos los atributos necesitan la misma estrategia.
