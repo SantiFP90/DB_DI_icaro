@@ -695,3 +695,24 @@ El material menciona una prueba de Databricks de 14 días; su disponibilidad, al
 - “Gratis” no siempre significa costo operativo cero; revisa límites, licencias, cómputo y condiciones vigentes.
 
 **Fuente:** presentación ICARO `Herramientas en la nube.pptx.pdf` (7 páginas).
+
+# Notas parciales de la clase en curso — OLTP y OLAP
+
+*Apunte provisional preparado a partir de las notas disponibles durante la clase. Se ampliará cuando se compartan más contenidos o la presentación; todavía no se asigna un número de clase.*
+
+## Explicación sencilla
+
+**OLTP** es el sistema que ayuda a operar el negocio en el momento. Registra transacciones individuales y actualiza sus datos a medida que ocurren. Por ejemplo, cuando alguien paga en la caja de un supermercado, el sistema registra esa compra y actualiza el inventario.
+
+**OLAP** es el entorno que ayuda a analizar el negocio y tomar decisiones. Reúne datos de muchas transacciones, suele conservar historia y permite consultas como “¿cuánto vendió cada tienda esta semana, por producto?”. En muchos casos recibe cargas batch periódicas y presenta los datos consolidados o resumidos.
+
+| Aspecto | OLTP — operación | OLAP — análisis |
+|---|---|---|
+| Propósito | Ejecutar las operaciones cotidianas | Analizar resultados y apoyar decisiones |
+| Trabajo típico | Registrar o actualizar una transacción puntual | Consultar y agregar datos de muchos registros |
+| Actualización | Conforme ocurren las operaciones | A menudo mediante cargas batch periódicas |
+| Datos | Actuales y detallados | Históricos, acumulados y con frecuencia consolidados |
+| Estructura | Normalizada para reducir redundancia y mantener integridad transaccional | Desnormalizada o parcialmente normalizada para acelerar consultas analíticas; puede tener redundancia controlada |
+| Ejemplo | Registrar una compra en caja | Comparar ventas por tienda, semana y producto |
+
+**Cómo se relacionan:** no son opciones rivales. OLTP permite que la operación diaria funcione; OLAP usa datos extraídos de uno o más sistemas operacionales para estudiar tendencias y resultados. Un Data Warehouse suele cumplir el papel analítico OLAP. Las cargas batch son frecuentes, aunque la arquitectura puede variar según la necesidad de actualización.

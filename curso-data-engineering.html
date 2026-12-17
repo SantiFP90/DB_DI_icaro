@@ -329,6 +329,12 @@
           <div class="table-wrap"><table><thead><tr><th>Operación</th><th>Movimiento de análisis</th><th>Ejemplo</th></tr></thead><tbody>
             <tr><td>Drill-down</td><td>Más detalle</td><td>Año → mes → día</td></tr><tr><td>Roll-up</td><td>Más resumen</td><td>Día → mes</td></tr><tr><td>Slice / dice</td><td>Filtrar dimensiones</td><td>Una tienda o varias tiendas en enero</td></tr>
           </tbody></table></div>
+          <div class="callout info">
+            <strong>Notas parciales de la clase en curso — OLTP y OLAP.</strong>
+            <p><strong>OLTP</strong> es la parte operativa: registra una transacción a medida que ocurre. Por ejemplo, la caja del supermercado registra cada compra y actualiza el inventario. Sus datos son actuales y detallados; una estructura normalizada ayuda a reducir redundancia y cuidar la integridad de cada operación.</p>
+            <p><strong>OLAP</strong> es la parte analítica: reúne datos de muchas operaciones para responder preguntas del negocio. Por ejemplo: “¿cuánto vendió cada tienda esta semana, por producto?”. Suele conservar historia; puede recibir cargas batch periódicas y presentar datos consolidados o resumidos. Su estructura puede estar desnormalizada o parcialmente normalizada, con redundancia controlada para agilizar consultas.</p>
+            <p><strong>No compiten:</strong> OLTP hace posible la operación diaria; OLAP analiza sus resultados. Un Data Warehouse suele cumplir el rol OLAP y alimentarse desde uno o más sistemas operacionales. Estas son notas provisionales; se ampliarán con el resto de la clase.</p>
+          </div>
           <p>BI tradicional sigue siendo útil para informes estables, históricos y gobernados. Las arquitecturas modernas amplían las opciones cuando hay más formatos, volumen o necesidad de menor latencia; no vuelven obsoleto todo Data Warehouse.</p>
         </section>
 
