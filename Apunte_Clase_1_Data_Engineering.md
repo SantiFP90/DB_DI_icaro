@@ -311,6 +311,22 @@ La preparación puede demandar gran parte del esfuerzo. Después del despliegue 
 - IBM — CRISP-DM.
 - Git — documentación oficial de control de versiones.
 
+### Referencias oficiales verificadas
+
+Consultadas el 2026-12-17:
+
+- [Arquitectura medallón en Azure Databricks](https://learn.microsoft.com/en-us/azure/databricks/lakehouse/medallion): describe las capas Bronze, Silver y Gold como práctica recomendada. Son una referencia de diseño, no una garantía de calidad por sí misma.
+- [Azure Data Factory](https://learn.microsoft.com/en-us/azure/data-factory/introduction): integración y orquestación de movimientos y actividades ETL/ELT.
+- [Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/fundamentals/microsoft-fabric-overview): plataforma SaaS integrada con experiencias analíticas sobre OneLake.
+- [Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-database-paas-overview?view=azuresql): motor de base de datos relacional administrado como PaaS.
+- [Azure Synapse Analytics](https://learn.microsoft.com/en-us/azure/synapse-analytics/overview-what-is): integra capacidades SQL, Spark, pipelines, warehouse y análisis de big data; no debe reducirse a una sola función.
+- [Delta Lake en Azure Databricks](https://learn.microsoft.com/en-us/azure/databricks/delta/): agrega Parquet más un registro de transacciones y operaciones ACID, pudiendo respaldar cargas batch y streaming.
+- [Power BI](https://learn.microsoft.com/en-us/power-bi/fundamentals/power-bi-overview): plataforma de analítica y visualización para preparar, explorar y presentar datos.
+- [CDC de SQL Server](https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/about-change-data-capture-sql-server?view=sql-server-ver17): captura operaciones INSERT, UPDATE y DELETE. Las capacidades pueden diferir entre SQL Server, Azure SQL y otras variantes; verifica siempre la versión.
+- [AWS Glue](https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html): integración y ETL serverless. Es una referencia AWS, no una equivalencia técnica exacta de Azure Data Factory.
+- [Introducción a normalización relacional](https://learn.microsoft.com/en-us/previous-versions/troubleshoot/microsoft-365/microsoft-365-apps/access/database-normalization-description): recurso introductorio en una página de versiones anteriores. Útil para conceptos básicos, pero no como referencia normativa exclusiva de diseño moderno.
+- [Kimball: tablas de hechos](https://www.kimballgroup.com/2008/11/fact-tables/): antes de diseñar una tabla de hechos, define su grano: qué representa una sola fila.
+
 ## 14. Plantilla reutilizable para futuras clases
 
 **Fecha y tema:**  
