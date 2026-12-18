@@ -535,6 +535,24 @@ def callout(node: Element):
     return box
 
 
+def split_toc_entries(
+    entries: list[tuple[int, str, int]],
+) -> list[list[tuple[int, str, int]]]:
+    if len(entries) < 2:
+        return [entries]
+    section_starts = [
+        index
+        for index, (level, _, _) in enumerate(entries)
+        if level == 0 and index > 0
+    ]
+    split_at = (
+        min(section_starts, key=lambda index: abs(index - len(entries) / 2))
+        if section_starts
+        else (len(entries) + 1) // 2
+    )
+    return [entries[:split_at], entries[split_at:]]
+
+
 def make_cover(
     story: list,
     entries: list[tuple[int, str, int]],
@@ -591,42 +609,57 @@ def make_cover(
                 ),
             ),
             PageBreak(),
-            Paragraph("Contenido", styles["CoverTOCHeading"]),
         ]
     )
-    toc_rows = []
-    for level, text, page in entries:
-        title_style = styles["TOCChapter"] if level == 0 else styles["TOCSection"]
-        title = Paragraph(html.escape(text, quote=False), title_style)
-        page_number = Paragraph(
-            str(page),
-            ParagraphStyle(
-                f"TOCPage{level}",
-                parent=title_style,
-                alignment=2,
-                leftIndent=0,
-            ),
+    toc_pages = split_toc_entries(entries)
+    for page_index, page_entries in enumerate(toc_pages):
+        if page_index:
+            story.append(PageBreak())
+        heading = (
+            f"Contenido ({page_index + 1}/{len(toc_pages)})"
+            if len(toc_pages) > 1
+            else "Contenido"
         )
-        toc_rows.append([title, page_number])
-    if not toc_rows:
-        toc_rows.append([Paragraph("Índice del volumen", styles["BookBody"]), Paragraph("", styles["BookBody"])])
-    toc_table = Table(
-        toc_rows,
-        colWidths=[CONTENT_WIDTH - 12 * mm, 12 * mm],
-        hAlign="LEFT",
-    )
-    toc_table.setStyle(
-        TableStyle(
-            [
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 2),
-                ("TOPPADDING", (0, 0), (-1, -1), 2),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
-            ]
+        story.append(Paragraph(heading, styles["CoverTOCHeading"]))
+        toc_rows = []
+        for level, text, page in page_entries:
+            title_style = styles["TOCChapter"] if level == 0 else styles["TOCSection"]
+            title = Paragraph(html.escape(text, quote=False), title_style)
+            page_number = Paragraph(
+                str(page),
+                ParagraphStyle(
+                    f"TOCPage{level}",
+                    parent=title_style,
+                    alignment=2,
+                    leftIndent=0,
+                ),
+            )
+            toc_rows.append([title, page_number])
+        if not toc_rows:
+            toc_rows.append(
+                [
+                    Paragraph("Índice del volumen", styles["BookBody"]),
+                    Paragraph("", styles["BookBody"]),
+                ]
+            )
+        toc_table = Table(
+            toc_rows,
+            colWidths=[CONTENT_WIDTH - 12 * mm, 12 * mm],
+            hAlign="LEFT",
         )
-    )
-    story.extend([toc_table, PageBreak()])
+        toc_table.setStyle(
+            TableStyle(
+                [
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 2),
+                    ("TOPPADDING", (0, 0), (-1, -1), 2),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+                ]
+            )
+        )
+        story.append(toc_table)
+    story.append(PageBreak())
 
 
 def make_story(

@@ -5,9 +5,10 @@
 - **Corte editorial:** 17 de diciembre de 2026.
 - **Archivo fuente:** [`Volumen_01.md`](Volumen_01.md).
 - **PDF canónico e imprimible:** [`Volumen_01.pdf`](Volumen_01.pdf).
-- **Páginas:** 27 páginas, numeradas `1 / 27` a `27 / 27`; portada 1, contenido 2, presentación editorial 3, Parte I 4–13, Parte II 14–20, Parte III 21–24 y apéndice 25–27. La última página del Volumen 1 es la 27.
+- **Páginas:** 28 páginas, numeradas `1 / 28` a `28 / 28`; portada 1, contenido 2–3, presentación editorial 4, Parte I 5–14, Parte II 15–21, Parte III 22–25 y apéndice 26–28. La última página del Volumen 1 es la 28.
 - **Generador reproducible:** [`generar_pdf.py`](generar_pdf.py); `python -m pip install -r libro/requirements.txt` y `python libro/generar_pdf.py` desde la raíz del repositorio. En Windows requiere Arial y Consolas instaladas.
 - **Numeración entre volúmenes:** `--start-page N` define el número impreso en la primera página física. El total que muestra el pie se calcula `N + páginas físicas del PDF - 1`; el índice usa esa misma numeración global.
+- **Índice:** ocupa dos páginas y se divide entre secciones principales para mantener los números visibles y separados del pie de página.
 - **Rama de trabajo:** `santifp90-start-data-engineering-book`.
 
 ### Contenido incorporado
@@ -28,13 +29,13 @@
 
 ## Continuidad para el Volumen 2
 
-El próximo volumen es el **Volumen 02**, comienza con la **Clase 3** y la numeración global empieza en la **página 28**. Para generar su PDF cuando exista el manuscrito:
+El próximo volumen es el **Volumen 02**, comienza con la **Clase 3** y la numeración global empieza en la **página 29**. Para generar su PDF cuando exista el manuscrito:
 
 ```powershell
-python libro/generar_pdf.py --source libro/Volumen_02.md --output libro/Volumen_02.pdf --start-page 28
+python libro/generar_pdf.py --source libro/Volumen_02.md --output libro/Volumen_02.pdf --start-page 29
 ```
 
-Si el Volumen 2 tuviera, por ejemplo, 20 páginas físicas, sus pies irían de `28 / 47` a `47 / 47`. La sección parcial de OLTP/OLAP permanece en el apéndice de este volumen hasta que la siguiente presentación confirme si corresponde integrarla a esa clase.
+Si el Volumen 2 tuviera, por ejemplo, 20 páginas físicas, sus pies irían de `29 / 48` a `48 / 48`. La sección parcial de OLTP/OLAP permanece en el apéndice de este volumen hasta que la siguiente presentación confirme si corresponde integrarla a esa clase.
 
 Al recibir una clase nueva:
 
