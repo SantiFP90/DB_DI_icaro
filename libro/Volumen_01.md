@@ -2,9 +2,9 @@
 ## Fundamentos, pipelines y arquitecturas de datos
 
 **Apuntes de estudio · Curso de Data Engineering en Azure · ICARO**<br>
-**Edición de trabajo:** 17 de diciembre de 2026
+**Edición de trabajo:** 22 de diciembre de 2026
 
-Este volumen reúne la Clase 1, la Clase 2, el checkpoint de herramientas cloud y las notas parciales disponibles sobre modelado dimensional, cargas e historial de dimensiones. La fuente de trabajo es acumulativa: las explicaciones sintetizan el material de clase, añaden ejemplos propios y enlazan documentación oficial para ampliar conceptos.
+Este volumen reúne las Clases 1, 2, 3 y 4, el checkpoint de herramientas cloud y las notas complementarias disponibles. La fuente de trabajo es acumulativa: las explicaciones sintetizan el material de clase, añaden ejemplos propios y enlazan documentación oficial para ampliar conceptos.
 
 Se incluyen cuatro cómics compartidos para explicar 1FN, 2FN, 3FN y el cierre de la normalización; se conservan como imágenes originales con su marca y cada figura tiene pie contextual. El ZIP anterior contiene el notebook de práctica y cuatro CSV, pero no cómics históricos. Las dos imágenes de arquitectura se incorporan como material de clase y se acompañan con aclaraciones para distinguir la ruta Azure del curso de las variantes posibles.
 
@@ -13,7 +13,8 @@ Se incluyen cuatro cómics compartidos para explicar 1FN, 2FN, 3FN y el cierre d
 1. [Parte I — Fundamentos de Ingeniería de Datos](#parte-i--fundamentos-de-ingeniería-de-datos)
 2. [Parte II — Pipelines, transformación y gobernanza](#parte-ii--pipelines-transformación-y-gobernanza)
 3. [Parte III — Herramientas en la nube](#parte-iii--herramientas-en-la-nube)
-4. [Apéndice — Notas parciales de modelado dimensional](#apéndice--notas-parciales-de-modelado-dimensional)
+4. [Parte IV — Data Warehousing y Modelado Dimensional](#parte-iv--data-warehousing-y-modelado-dimensional)
+5. [Parte V — Computación en la nube y servicios de Azure](#parte-v--computación-en-la-nube-y-servicios-de-azure)
 
 ---
 
@@ -819,104 +820,363 @@ El material menciona una prueba de Databricks de 14 días; su disponibilidad, al
 
 **Fuente:** presentación ICARO `Herramientas en la nube.pptx.pdf` (7 páginas).
 
-# APÉNDICE — Notas parciales de modelado dimensional
-## OLTP, OLAP, esquemas, cargas y dimensiones lentamente cambiantes
+# PARTE IV — Data Warehousing y Modelado Dimensional
+## Clase 3 · Data Warehousing y Modelado Dimensional
 
-*Apunte provisional preparado a partir de las notas disponibles durante la clase. Se ampliará cuando se compartan más contenidos o la presentación; todavía no se asigna un número de clase.*
+**Fuente:** presentación de Clase 3, *Data Warehousing y Modelado Dimensional* (47 páginas).
 
-## Explicación sencilla
+Esta clase conecta el diseño relacional con el análisis: parte de los sistemas operacionales, integra datos históricos para consultarlos, organiza medidas y dimensiones para responder preguntas del negocio y revisa cómo mantener esas tablas con cargas y estrategias de historial. Cierra relacionando el Data Warehouse tradicional con el Lakehouse usado en el curso.
 
-**OLTP** es el sistema que ayuda a operar el negocio en el momento. Registra transacciones individuales y actualiza sus datos a medida que ocurren. Por ejemplo, cuando alguien paga en la caja de un supermercado, el sistema registra esa compra y actualiza el inventario.
+## 1. Data Warehousing: del registro operacional al análisis
 
-**OLAP** es el entorno que ayuda a analizar el negocio y tomar decisiones. Reúne datos de muchas transacciones, suele conservar historia y permite consultas como “¿cuánto vendió cada tienda esta semana, por producto?”. En muchos casos recibe cargas batch periódicas y presenta los datos consolidados o resumidos.
+Un **Data Warehouse (DW)** es un repositorio analítico que integra datos de uno o más sistemas operacionales y conserva información histórica para facilitar consultas complejas y apoyar decisiones. Por ejemplo, ventas, compras, clientes y logística pueden estar en sistemas diferentes; al integrarlos, el negocio puede analizar qué productos se venden por región y época del año.
 
-| Aspecto | OLTP — operación | OLAP — análisis |
+El DW no reemplaza a los sistemas que ejecutan las operaciones. Un sistema de caja registra una venta; el entorno analítico reúne ventas de muchas cajas, tiendas y períodos para compararlas. En la práctica, el DW incluye decisiones de integración, calidad, historial, modelado y actualización, no solo una base de datos de gran tamaño.
+
+| Aspecto | OLTP — sistema operacional | OLAP / Data Warehouse — análisis |
 |---|---|---|
-| Propósito | Ejecutar las operaciones cotidianas | Analizar resultados y apoyar decisiones |
-| Trabajo típico | Registrar o actualizar una transacción puntual | Consultar y agregar datos de muchos registros |
-| Actualización | Conforme ocurren las operaciones | A menudo mediante cargas batch periódicas |
-| Datos | Actuales y detallados | Históricos, acumulados y con frecuencia consolidados |
-| Estructura | Normalizada para reducir redundancia y mantener integridad transaccional | Desnormalizada o parcialmente normalizada para acelerar consultas analíticas; puede tener redundancia controlada |
-| Ejemplo | Registrar una compra en caja | Comparar ventas por tienda, semana y producto |
+| Objetivo | Registrar y sostener transacciones cotidianas | Consultar tendencias y apoyar decisiones |
+| Operación típica | Insertar o actualizar una transacción puntual | Filtrar y agregar muchos registros |
+| Ritmo de actualización | Cerca del momento en que ocurre la transacción | Mediante cargas periódicas o según la necesidad |
+| Alcance temporal | Estado operativo actual y detalle reciente | Historia integrada de varios períodos |
+| Estructura frecuente | Normalizada para integridad y mantenimiento transaccional | Estrella u otro esquema analítico, con redundancia descriptiva controlada |
+| Ejemplo | Registrar un pago y descontar inventario | Comparar ventas por mes, producto, región y sucursal |
 
-**Cómo se relacionan:** no son opciones rivales. OLTP permite que la operación diaria funcione; OLAP usa datos extraídos de uno o más sistemas operacionales para estudiar tendencias y resultados. Un Data Warehouse suele cumplir el papel analítico OLAP. Las cargas batch son frecuentes, aunque la arquitectura puede variar según la necesidad de actualización.
+Es una distinción de propósito, no una regla rígida sobre tecnología o frecuencia: una plataforma puede atender varios patrones. Lo importante es evitar que consultas analíticas pesadas interfieran con la operación y diseñar cada modelo para el trabajo que debe resolver.
 
-## Diagramas ER y modelos dimensionales: estrella y copo de nieve
+## 2. Modelo relacional, dependencias y diagrama ER
 
-Un ERD puede dibujar tanto un modelo relacional de OLTP como uno analítico. La notación muestra entidades/tablas, atributos y relaciones; las cardinalidades 1:1, 1:N y N:M explican cuántos registros se vinculan. En una aplicación, por ejemplo, `cliente` se relaciona 1:N con `pedido`. Un pedido y un producto tienen una relación N:M, que se resuelve con `detalle_pedido`.
+El **modelo relacional** organiza la información en tablas. Una tabla representa una entidad o relación; sus columnas describen atributos y sus filas representan registros. Una **clave primaria (PK)** identifica cada fila de manera única. Una **clave foránea (FK)** referencia una clave de otra tabla y permite expresar relaciones con integridad referencial.
 
-En un modelo dimensional, la tabla de **hechos** guarda eventos o medidas —por ejemplo, unidades, importe, descuento y costo por venta— y las **dimensiones** describen su contexto —cliente, producto, fecha y sucursal—. La imagen de ventas con una tabla de hechos conectada directamente a estas dimensiones representa un **esquema estrella**:
+Un **diagrama entidad-relación (ER)** es una representación del modelo antes de implementarlo. Muestra entidades, atributos, claves y cardinalidades:
+
+- **1:1:** cada fila de una entidad se relaciona con, como máximo, una fila de la otra.
+- **1:N:** un socio puede tener muchos préstamos; cada préstamo corresponde a un socio.
+- **N:M:** una relación de muchos a muchos requiere una entidad asociativa. Por ejemplo, pedidos y productos se conectan mediante el detalle del pedido, que también puede guardar cantidad y precio de la línea.
+
+El diagrama es una herramienta de diseño y comunicación. Después se traduce a tablas, tipos, restricciones, PK y FK. La cardinalidad debe reflejar las reglas reales del negocio, no solamente la forma de dibujar las líneas.
+
+### Actividad resuelta: biblioteca barrial
+
+La consigna pide registrar socios, libros y fechas de préstamo/devolución. Para representar una biblioteca que puede tener varios ejemplares del mismo título, conviene separar el **libro del catálogo** de cada **ejemplar físico**. Así se puede prestar un ejemplar sin impedir que otro ejemplar del mismo ISBN también esté disponible.
 
 ```text
-                  DIM_CLIENTE
-                       |
-DIM_FECHA — VENTAS (hechos) — DIM_PRODUCTO
-                       |
-                  DIM_SUCURSAL
+SOCIO 1 ───── N PRESTAMO N ───── 1 EJEMPLAR N ───── 1 LIBRO
 ```
 
-Por ejemplo, `DIM_FECHA` puede describir día, mes, trimestre y año; `DIM_CLIENTE`, nombre, segmento, ciudad y país; `DIM_PRODUCTO`, nombre, categoría, precio, proveedor y marca; y `DIM_SUCURSAL`, nombre, ubicación, ciudad, tamaño y región. Así, la pregunta “¿qué cantidad e importe se vendieron por producto y sucursal este mes?” combina las medidas de `VENTAS` con las descripciones de sus dimensiones. Solo se deben incluir atributos personales como un correo electrónico si existe una necesidad legítima; aplica minimización, acceso restringido y las políticas de privacidad correspondientes.
+| Entidad | Atributos sugeridos | Claves y propósito |
+|---|---|---|
+| `socio` | `socio_id`, `dni`, `nombre`, `direccion`, `telefono` | PK `socio_id`; `dni` único si la regla del sistema lo permite |
+| `libro` | `libro_id`, `isbn`, `titulo`, `autor`, `genero` | PK `libro_id`; ISBN identifica una edición del catálogo cuando está disponible |
+| `ejemplar` | `ejemplar_id`, `libro_id`, `estado` | PK `ejemplar_id`; FK `libro_id` permite tener varias copias del mismo libro |
+| `prestamo` | `prestamo_id`, `socio_id`, `ejemplar_id`, `fecha_prestamo`, `fecha_devolucion_prevista`, `fecha_devolucion_real` | PK `prestamo_id`; FKs a socio y ejemplar; conserva cada movimiento |
 
-En una estrella, esos atributos descriptivos suelen estar juntos en su dimensión, por ejemplo ciudad dentro de `DIM_CLIENTE` y categoría dentro de `DIM_PRODUCTO`. Esto suele hacer las consultas más sencillas, con menos joins, aunque algunos valores descriptivos puedan repetirse.
+Un préstamo nuevo registra quién retiró qué ejemplar y cuándo. La devolución completa el movimiento existente; no se borra el préstamo si se necesita conservar el historial. La regla “un ejemplar no puede estar prestado a dos socios al mismo tiempo” debe validarse al crear el préstamo, por ejemplo impidiendo que haya más de un préstamo activo por `ejemplar_id`. La forma de expresar esa restricción depende del motor de base de datos.
 
-El **copo de nieve** es una variación de la estrella: mantiene los hechos conectados a dimensiones principales, pero normaliza algunas de ellas en subdimensiones para reducir repeticiones. Por ejemplo, `DIM_CLIENTE` puede apuntar a `DIM_CIUDAD`; y la rama del producto puede continuar desde `DIM_PRODUCTO` a `DIM_CATEGORIA` y luego a `DIM_DEPARTAMENTO`. Este último diagrama de la clase muestra justamente esa rama de producto:
+Si la actividad solo considera un registro por título y no varias copias, `libro` puede cumplir también el rol de ejemplar. La separación propuesta hace explícita una decisión de modelado útil en una biblioteca real y evita confundir el título bibliográfico con la unidad física que se entrega.
+
+### Dependencias funcionales y normalización
+
+Una **dependencia funcional** `A → B` significa que cada valor de `A` determina un único valor de `B`. Si `empleado_id` identifica a una persona, entonces `empleado_id → nombre_empleado`. En cambio, que dos columnas aparezcan juntas en una fila no demuestra que exista esa dependencia: debe sostenerse según las reglas del dominio.
+
+Las formas normales ayudan a reducir redundancias y anomalías en modelos relacionales:
+
+1. **1FN:** cada celda contiene un valor atómico; no se almacenan listas ni grupos repetidos dentro de una fila.
+2. **2FN:** se cumple 1FN y cada atributo no clave depende de la clave completa. El problema aparece especialmente con claves compuestas: en una línea de pedido, el nombre del cliente depende de `cliente_id`, no de la combinación `(pedido_id, producto_id)`.
+3. **3FN:** se cumple 2FN y los atributos no clave no dependen transitivamente de la clave. Si `empleado_id → departamento` y `departamento → ubicacion`, la ubicación puede pertenecer a una tabla de departamentos en lugar de repetirse por empleado.
+
+Una síntesis habitual es: cada atributo depende de la clave, de toda la clave y de nada más que la clave. La normalización organiza los datos de operación; el modelo analítico puede volver a reunir información en estructuras desnormalizadas para simplificar consultas. No son objetivos contradictorios: optimizan cargas de trabajo diferentes.
+
+## 3. Hechos, dimensiones y grano
+
+El **modelo dimensional** prepara datos para preguntas analíticas. Se compone principalmente de una tabla de hechos y dimensiones:
+
+- La **tabla de hechos** registra eventos medibles y las claves de su contexto. Puede contener cantidad, importe, costo o descuento, además de claves hacia fecha, producto, cliente y sucursal.
+- Las **dimensiones** describen ese contexto: calendario, producto, cliente, ubicación y otras entidades que se usan para filtrar, agrupar o rotular resultados.
+
+Antes de elegir columnas o escribir transformaciones, se define el **grano**: qué representa exactamente una fila de la tabla de hechos. Por ejemplo: “una fila por línea de producto vendida en una transacción”. Esta definición determina qué eventos entran, qué claves identifican el evento y qué medidas pueden agregarse. Mezclar granos (por ejemplo, una fila por venta con otra por resumen diario) vuelve ambiguas las métricas y puede duplicar resultados al hacer joins.
+
+Un diseño ilustrativo de ventas:
 
 ```text
-VENTAS (hechos)
-├── DIM_FECHA
-├── DIM_CLIENTE ── DIM_CIUDAD
-├── DIM_PRODUCTO ── DIM_CATEGORIA ── DIM_DEPARTAMENTO
-└── DIM_SUCURSAL
+                      DIM_FECHA
+                          |
+DIM_CLIENTE ——— FACT_VENTAS ——— DIM_PRODUCTO
+                          |
+                     DIM_SUCURSAL
 ```
 
-| Diseño | Ventaja típica | Trade-off típico |
+| Tabla | Ejemplos de atributos | Función |
 |---|---|---|
-| Estrella | Menos tablas y joins; modelo sencillo e intuitivo para consultar | Algunos atributos descriptivos pueden repetirse |
-| Copo de nieve | Reduce repetición y facilita mantener jerarquías y atributos compartidos en un solo lugar | Más tablas y joins; consulta y modelo menos directos, y el rendimiento puede verse afectado según el motor y la consulta |
+| `fact_ventas` | `fecha_key`, `cliente_key`, `producto_key`, `sucursal_key`, `cantidad`, `importe`, `descuento`, `costo` | Una fila por el grano acordado; claves dimensionales y medidas |
+| `dim_fecha` | fecha, día, mes, trimestre, año, indicador de feriado | Permite analizar por períodos y calendarios |
+| `dim_cliente` | identificador de negocio, nombre, segmento, ciudad, país | Describe a quién se relaciona el hecho |
+| `dim_producto` | identificador de negocio, nombre, categoría, proveedor, marca | Describe qué producto se vendió |
+| `dim_sucursal` | identificador de negocio, nombre, ubicación, ciudad, región | Describe dónde ocurrió la venta |
 
-No hay un patrón universalmente mejor. La elección depende de las necesidades de consulta, mantenimiento, consistencia y plataforma. **Estrella/copo de nieve** son patrones de modelado dimensional; **1FN/2FN/3FN** son formas normales; un **ERD** es el diagrama que puede representar ambos tipos de modelos. En analítica es frecuente desnormalizar dimensiones para facilitar consultas; el copo de nieve normaliza parte de ellas.
+Las **medidas** deben ser coherentes con el grano y con la forma de agregación. Cantidad e importe suelen sumarse entre transacciones; un porcentaje o saldo puede requerir una regla distinta. Los atributos descriptivos sirven para segmentar y agrupar. Por eso, la tabla de hechos suele tener muchas filas y claves; las dimensiones son el vocabulario que vuelve esas filas comprensibles para análisis.
 
-## Cargas de tablas de hechos y dimensiones lentamente cambiantes
+Los atributos de dimensiones pueden incluir datos personales, pero solo cuando exista una necesidad legítima para el análisis. Aplica minimización, acceso restringido y las políticas de privacidad correspondientes.
 
-Las cargas se diferencian por cuánto leen y qué tipo de cambios capturan:
+## 4. Esquema estrella y copo de nieve
 
-| Estrategia | Qué hace | Consideración |
+En un **esquema estrella**, la tabla de hechos se relaciona directamente con dimensiones relativamente desnormalizadas. Por ejemplo, una sola `dim_producto` puede incluir producto, categoría y proveedor; `dim_fecha` puede ofrecer día, mes, trimestre y año.
+
+En un **esquema copo de nieve**, algunas dimensiones se separan en tablas relacionadas. La dimensión producto podría dividirse en producto, categoría y departamento. Esto reduce repetición en ciertos atributos, pero introduce más relaciones que deben recorrerse en las consultas.
+
+| Criterio | Estrella | Copo de nieve |
 |---|---|---|
-| Carga inicial | Pobla el Data Warehouse desde cero con todo el histórico disponible. Suele hacerse una vez al empezar. | Deja el punto de partida histórico completo. |
-| Incremental append | Añade filas nuevas desde el último watermark (marca de progreso) o punto de corte. | Es eficiente, pero por sí sola no corrige filas existentes ni detecta borrados físicos. |
-| Upsert / `MERGE` | Compara por una clave estable: inserta filas nuevas y actualiza las existentes que cambiaron. | Captura correcciones si la extracción trae las filas modificadas y la clave es consistente. |
-| Full refresh | Vuelve a leer el origen completo y reemplaza o recrea toda la tabla. | Sencillo y refleja el snapshot actual, pero lee y procesa todo. |
+| Estructura | Hechos conectados directamente a dimensiones más anchas | Algunas dimensiones se descomponen en subdimensiones |
+| Consultas analíticas | Habitualmente menos joins y una lectura más directa | Más joins para recuperar jerarquías y atributos |
+| Redundancia descriptiva | Puede repetirse dentro de las dimensiones | Puede reducirse en atributos compartidos |
+| Mantenimiento | Un cambio puede afectar valores repetidos | Atributos centralizados en subdimensiones pueden ser más simples de mantener |
+| Elección | Suele favorecer simplicidad de consulta y comprensión | Puede servir cuando jerarquías compartidas o redundancia justifican la complejidad |
 
-**Carga inicial y full refresh no son sinónimos:** ambas pueden mover todo el conjunto, pero la inicial establece la población histórica al comenzar; un full refresh vuelve a reconstruir la tabla completa en ejecuciones posteriores.
+Ambos esquemas pueden representar el mismo negocio y responder las mismas preguntas. El número de tablas o joins de un ejemplo didáctico no garantiza por sí solo un rendimiento: importan el volumen, los índices o el formato físico, el motor, la distribución de datos y la consulta concreta. La estrella es una opción frecuente para análisis, no una regla universal.
 
-**Ejemplo de carga:** el origen tiene 7 filas al ejecutar el pipeline; frente al destino, 2 son nuevas y 1 es una corrección de un registro ya conocido. El append mueve solo las 2 nuevas y deja sin aplicar la corrección. El upsert procesa 3 filas (2 inserciones y 1 actualización). El full refresh vuelve a procesar las 7 filas. Los números representan filas leídas/procesadas, no necesariamente el mismo costo en todos los motores.
+### Cómo comprobar un modelo dimensional
 
-Para registrar eliminaciones se necesita recibir esa información: por ejemplo, **CDC** (captura de cambios), un tombstone o un indicador de borrado lógico (*soft delete*). Si la fuente borra una fila sin dejar señal, append y upsert no pueden inferirlo solo de las filas entrantes; se puede reconciliar contra el origen o programar un full refresh periódico.
+Antes de cargar datos, conviene poder responder:
 
-Para que una ejecución pueda repetirse de forma segura, conviene que append/upsert use una **clave estable** y un watermark controlado. La idempotencia significa que reintentar el mismo lote no genera duplicados ni resultados incorrectos; un `MERGE` por una clave no nula y única suele ayudar, pero no sustituye validar las claves ni manejar cambios y borrados.
+1. ¿Qué evento representa una fila de `fact_ventas`?
+2. ¿Qué dimensiones permiten analizarlo y qué claves las conectan?
+3. ¿Qué medidas son sumables y cuáles requieren una agregación especial?
+4. ¿Qué atributos deben conservar cambios históricos para interpretar hechos pasados?
+5. ¿Las relaciones producen una fila de resultado por hecho, o algún join puede multiplicarla?
 
-### Slowly Changing Dimensions (SCD)
+Estas preguntas conectan el modelado con la calidad: un esquema válido debe preservar el significado de los hechos, no solo tener PK y FK bien escritas.
 
-Las dimensiones pueden cambiar: por ejemplo, un cliente ficticio, Carlos, cambia su ciudad de Guadalajara a Córdoba. Las **Slowly Changing Dimensions (SCD)** son estrategias para decidir si se conserva o no la historia de esos atributos:
+## 5. Cargas de hechos: inicial, incremental y completa
 
-| Tipo | Qué ocurre ante un cambio | Qué se puede responder |
+La **carga inicial** popula el destino con el histórico disponible cuando se implementa el proceso. Luego se elige cómo mantenerlo:
+
+| Estrategia | Qué procesa | Ventaja | Riesgo o costo |
+|---|---|---|---|
+| Inicial | Todo el histórico disponible al iniciar | Establece la base histórica | Puede requerir más tiempo y validación inicial |
+| Incremental append | Filas nuevas desde un punto de progreso | Evita releer todo el historial | No corrige filas existentes ni detecta por sí sola eliminaciones |
+| Upsert / `MERGE` | Filas nuevas y cambios encontrados por una clave estable | Inserta y actualiza en una misma lógica de sincronización | Requiere identificar correctamente claves, cambios y alcance de extracción |
+| Completa / refresh | Vuelve a leer y reemplazar el conjunto completo | Sencilla de razonar para tablas pequeñas o recalculables | El trabajo crece con el volumen y puede requerir una estrategia de publicación segura |
+
+**Ejemplo de la clase:** si el origen tiene 7 filas y, respecto del destino, 2 son nuevas y 1 es una corrección, append procesa las 2 nuevas y deja la corrección pendiente; upsert procesa las 3 (inserta 2 y actualiza 1); refresh vuelve a leer las 7. El ejemplo compara filas afectadas, no mide por sí solo el costo de cada operación.
+
+Una **marca de agua** (*watermark*) guarda el último valor confirmado, como una fecha de modificación o un identificador secuencial. Un patrón común es leer la marca, extraer los registros posteriores, escribirlos correctamente y recién entonces guardar la nueva marca. Si se avanza la marca antes de confirmar la carga, un fallo puede dejar datos sin procesar. Si hay registros tardíos o marcas repetidas, el diseño debe contemplarlos mediante ventanas de solapamiento, deduplicación o una clave que permita un `MERGE`.
+
+El campo de extracción también importa: `fecha_creacion` puede encontrar altas, pero no detectar una corrección posterior. Para cambios se necesita, por ejemplo, `fecha_modificacion`, CDC u otra señal confiable. Los borrados requieren que la fuente los comunique (CDC, baja lógica/tombstone) o un proceso de reconciliación; una carga incremental que solo recibe filas presentes no puede deducir por sí sola qué desapareció.
+
+En el flujo mostrado para Azure Data Factory, un `Lookup` lee la marca guardada, una actividad `Copy` solicita filas con una condición como `fecha_modificacion > marca`, y una actividad posterior actualiza la marca con el nuevo máximo. La actualización debe ocurrir después de confirmar la copia; si falla una etapa, el estado debe permitir reintentar sin saltarse registros.
+
+## 6. Dimensiones cambiantes: SCD 0, 1 y 2
+
+Las **Slowly Changing Dimensions (SCD)** describen estrategias para decidir cómo representar cambios en dimensiones. Ante el cambio de ciudad de un cliente:
+
+| Tipo | Tratamiento | Historial disponible |
 |---|---|---|
-| SCD 0 | No se cambia el atributo original; por ejemplo, se conserva la fecha de nacimiento tal como se registró. | El valor original protegido. |
-| SCD 1 | Se sobrescribe el dato en la misma fila. No se guarda historial del valor anterior. | El valor actual, no qué valor regía antes. |
-| SCD 2 | Se inserta una nueva fila con una clave sustituta y fechas de vigencia; la versión anterior se conserva y se cierra. | El valor actual y el valor que regía en una fecha histórica. |
+| SCD 0 | Mantiene inmutable el valor cargado | El valor original |
+| SCD 1 | Sobrescribe el valor anterior en la fila existente | Solo el valor actual |
+| SCD 2 | Conserva la versión anterior y agrega una fila nueva con vigencia | El valor actual y los valores válidos en períodos anteriores |
 
-**Antes del cambio:** una única fila tiene `cliente_id = C001`, nombre `Carlos` y ciudad `Guadalajara`.
-
-**Después con SCD 1:** se reemplaza Guadalajara por Córdoba en esa misma fila. Una consulta ve Córdoba, pero la ciudad anterior ya no está en la dimensión.
-
-**Después con SCD 2:** se conserva la fila anterior y se agrega una versión nueva con otra clave sustituta:
+En SCD 2 se suele separar el identificador de negocio (`cliente_id`) de una clave sustituta (`cliente_key`) que distingue versiones. La dimensión puede incluir `valid_from`, `valid_to` y `is_current`:
 
 ```text
-cliente_key | cliente_id | ciudad     | valid_from | valid_to   | is_current
-101         | C001       | Guadalajara| 2025-01-01 | 2025-01-31 | No
-205         | C001       | Córdoba    | 2025-02-01 | NULL       | Sí
+cliente_key | cliente_id | ciudad      | valid_from | valid_to   | is_current
+101         | C001       | Guadalajara | 2025-01-01 | 2025-01-31 | false
+205         | C001       | Córdoba     | 2025-02-01 | NULL       | true
 ```
 
-`cliente_id` identifica a Carlos en el sistema de origen; `cliente_key` es la clave sustituta que identifica cada versión dimensional. Una venta histórica debe guardar la clave sustituta de la versión vigente en la fecha del hecho: una venta de enero apunta a `cliente_key = 101` (Guadalajara), mientras una venta desde febrero apunta a `cliente_key = 205` (Córdoba). Así, los informes históricos reflejan la ciudad del cliente cuando ocurrió cada venta.
+Los hechos deben apuntar a la versión que correspondía en la fecha del evento. Así una venta anterior al cambio continúa asociada a Guadalajara, mientras una posterior se asocia a Córdoba. Si la tabla de hechos conserva solamente el identificador de negocio actual, no puede reconstruir automáticamente ese contexto histórico.
 
-El diseño responde a la pregunta de negocio: si solo importa el estado actual, SCD 1 puede ser suficiente; si importa reconstruir el estado histórico al momento de cada venta o evento, SCD 2 conserva esa historia. No todos los atributos necesitan la misma estrategia.
+Un flujo lógico de SCD 2 compara los registros entrantes con la versión vigente, cierra la fila vigente cuando cambia un atributo histórico y luego inserta la nueva versión. Un `MERGE` puede cerrar o crear filas según el motor y la implementación; en muchos diseños, la inserción de la versión nueva se hace en una segunda operación. Se deben validar cambios nulos, duplicados en la fuente y la regla de que haya como máximo una versión vigente por entidad. SCD 1 suele ser suficiente para atributos donde solo interesa el valor corregido actual; SCD 2 se elige cuando la historia responde una pregunta de negocio.
+
+## 7. Del Data Warehouse al Lakehouse: Bronze, Silver y Gold
+
+Un DW tradicional suele presentar datos integrados y modelos preparados para análisis. Un **Lakehouse** combina almacenamiento en un data lake con capacidades de tablas y transacciones para procesar y consultar datos. En el patrón medallón, las capas representan distintos niveles de refinamiento:
+
+| Capa | Propósito en el flujo del curso | Ejemplo de operación |
+|---|---|---|
+| Bronze | Conservar lo recibido en una forma cruda y trazable | `APPEND` de nuevos archivos o lotes de origen |
+| Silver | Limpiar, validar e integrar los datos | `MERGE` de registros corregidos o nuevos |
+| Gold | Publicar datos listos para consumo analítico | Tablas de hechos y dimensiones; `OVERWRITE` o `MERGE` según se reconstruya o actualice el modelo |
+
+En la arquitectura enseñada, **Azure SQL es una fuente**, Data Factory orquesta y copia datos, Databricks transforma las capas y el destino analítico es **Delta Gold en Databricks**. No se agrega un Data Warehouse separado a esa ruta. Las herramientas de BI consultan o visualizan la capa Gold según el diseño del curso.
+
+```text
+Azure SQL / CSV / API
+        │
+        └── Data Factory: orquesta y copia ──> Bronze
+                                                │
+                                                └── Databricks: valida e integra ──> Silver
+                                                                                     │
+                                                                                     └── Databricks: modela ──> Gold
+                                                                                                                  (hechos + dimensiones)
+```
+
+Los nombres Bronze/Silver/Gold describen responsabilidades, no productos independientes ni garantías automáticas de calidad. La elección concreta entre `APPEND`, `MERGE` y `OVERWRITE` depende de si llegan datos nuevos, correcciones o si se recalcula la tabla completa. El flujo debe ser idempotente, conservar trazabilidad y hacer visibles los errores de calidad antes de publicar Gold.
+
+## 8. Síntesis de la Clase 3
+
+- OLTP registra operaciones; OLAP organiza datos para análisis histórico y consultas agregadas.
+- El modelo relacional y los diagramas ER ayudan a expresar entidades, claves y reglas antes de implementar tablas.
+- Normalizar reduce redundancia operacional; una estrella puede desnormalizar dimensiones con intención para facilitar el análisis.
+- El grano define lo que significa una fila de hechos y debe decidirse antes de diseñar medidas y joins.
+- Carga inicial, incremental, `MERGE` y refresh completo resuelven necesidades distintas; las marcas de agua deben avanzar de forma segura.
+- SCD 0 conserva el valor original, SCD 1 lo sobrescribe y SCD 2 conserva versiones para análisis histórico.
+- En el curso, el modelo dimensional Gold vive en Delta sobre Databricks dentro del Lakehouse; Azure SQL permanece como fuente.
+
+## 9. Fuentes y bibliografía — Clase 3
+
+- Presentación de ICARO: `Clase 3.pdf`, *Data Warehousing y Modelado Dimensional*, 47 páginas. Temas: Data Warehousing y OLTP/OLAP, modelo relacional y ER, normalización, esquema estrella y copo de nieve, cargas de hechos, SCD 0/1/2 y transición a Lakehouse.
+- Los ejemplos de biblioteca, grano y claves sustitutas de esta sección son desarrollos didácticos para explicar las reglas y no se atribuyen como diagramas adicionales de la presentación.
+
+# PARTE V — Computación en la nube y servicios de Azure
+## Clase 4 · Fundamentos de cloud computing y recursos de Azure
+
+**Fuente:** presentación de ICARO `Clase 4 -.pptx.pdf` (42 páginas).
+
+Esta clase introduce la computación en la nube, sus modelos de servicio y despliegue, y la organización de recursos en Azure. También recorre servicios que aparecen en el curso y el proceso general de aprovisionar recursos y conectarlos para mover datos. La nube facilita consumir infraestructura y plataformas bajo demanda, pero no elimina las decisiones de arquitectura, seguridad, operación ni costos.
+
+## 1. Qué significa computación en la nube
+
+La **computación en la nube** permite consumir recursos informáticos —como almacenamiento, redes, bases de datos y capacidad de procesamiento— a través de servicios administrados por un proveedor. En vez de adquirir y operar toda la infraestructura física, una organización aprovisiona los recursos que necesita mediante una consola, API o herramienta de automatización.
+
+Características habituales del modelo:
+
+- **Autoservicio bajo demanda:** una persona autorizada puede solicitar recursos sin gestionar directamente el hardware.
+- **Acceso por red:** los servicios se administran y consumen mediante redes y protocolos compatibles.
+- **Recursos compartidos y abstraídos:** el proveedor administra la infraestructura subyacente y asigna capacidad a sus clientes.
+- **Elasticidad:** los recursos pueden ampliarse o reducirse según la demanda y las capacidades del servicio.
+- **Medición del consumo:** el uso puede medirse y facturarse conforme a la unidad y condiciones de cada servicio.
+
+Estas propiedades describen el modelo, no una garantía de que cualquier recurso escale de forma automática, cueste poco o esté disponible en toda región. La configuración, los límites del servicio, la demanda, los permisos y la tarifa vigente afectan el resultado. “Pago por uso” tampoco significa necesariamente “sin cargo cuando no lo uso”: algunos recursos facturan por estar aprovisionados, reservar capacidad o conservar datos.
+
+## 2. Modelos de servicio y modelos de despliegue
+
+Los modelos de servicio describen **qué administra el proveedor y qué administra el cliente**. Los modelos de despliegue describen **cómo se organiza el entorno cloud**; son dos dimensiones diferentes.
+
+### IaaS, PaaS y SaaS
+
+| Modelo | Qué consume el cliente | Responsabilidad que suele conservar | Ejemplo orientativo |
+|---|---|---|---|
+| **IaaS** — infraestructura como servicio | Componentes virtualizados, como máquinas, redes y discos | Sistema operativo, configuración, aplicaciones, datos y controles propios | Una máquina virtual en Azure |
+| **PaaS** — plataforma como servicio | Una plataforma administrada para ejecutar aplicaciones, bases de datos o procesos | Código, datos, configuración y permisos; el proveedor administra más componentes de plataforma | Azure SQL Database o Azure Data Factory |
+| **SaaS** — software como servicio | Una aplicación lista para usar a través de la red | Usuarios, datos introducidos, configuración y uso conforme al servicio | Una aplicación empresarial alojada por el proveedor |
+
+Es un continuo de responsabilidades, no una escala de calidad. En IaaS el cliente suele tener más control y más tareas operativas; en SaaS el proveedor administra más capas, pero la organización sigue siendo responsable de las cuentas, permisos y datos que controla. Los límites exactos dependen del servicio y del contrato vigente.
+
+### Nube pública, privada e híbrida
+
+| Despliegue | Idea general | Consideración |
+|---|---|---|
+| **Pública** | Servicios provistos sobre la infraestructura cloud de un proveedor para varios clientes, con entornos y controles separados | Permite consumir servicios sin operar el centro de datos subyacente |
+| **Privada** | Entorno cloud dedicado a una organización, operado por ella o por un proveedor | Puede ofrecer más control, pero requiere considerar operación, capacidad y costo |
+| **Híbrida** | Integración de entornos privados o locales con servicios de nube pública | Requiere diseñar conectividad, identidad, seguridad y movimiento de datos entre entornos |
+
+La **multinube** —usar servicios de más de un proveedor— es un concepto relacionado, pero no es sinónimo de nube híbrida. Una arquitectura puede ser híbrida sin ser multinube, o usar varios proveedores sin combinar un entorno privado/local.
+
+## 3. Jerarquía de recursos en Azure
+
+Azure agrupa recursos en ámbitos jerárquicos para organizar administración, acceso y facturación. En una organización puede haber grupos de administración por encima de las suscripciones; para el trabajo cotidiano del curso es útil reconocer esta ruta:
+
+```text
+Directorio de Microsoft Entra ID
+└── Suscripción
+    └── Grupo de recursos
+        ├── Cuenta de almacenamiento
+        ├── Fábrica de datos
+        └── Workspace de Databricks
+```
+
+- **Directorio / tenant:** representa el entorno de identidad donde se administran usuarios, grupos y aplicaciones. No es lo mismo que una suscripción de Azure.
+- **Suscripción:** ámbito para organizar y facturar recursos, aplicar límites y administrar acceso. Una persona puede tener acceso a más de una suscripción.
+- **Grupo de recursos:** contenedor lógico de recursos relacionados. Ayuda a aplicar permisos y a administrar juntos componentes de una solución; no es una carpeta física ni garantiza que todos los recursos estén en la misma ubicación.
+- **Recurso:** instancia concreta de un servicio, como una cuenta de almacenamiento, una base de datos o un workspace.
+
+Algunos permisos pueden heredarse desde ámbitos superiores. Conviene asignar solo los roles necesarios a las identidades adecuadas, revisar el alcance de cada asignación y evitar credenciales compartidas o permisos amplios para resolver una conexión temporal.
+
+### Región y ubicación
+
+Al crear un recurso se puede elegir una **región** cuando el servicio lo permite. La ubicación influye en latencia, residencia de datos, disponibilidad del servicio y posibles costos de transferencia. No todos los servicios o características están disponibles en todas las regiones, y una región elegida para un recurso no obliga a que los recursos relacionados se creen allí.
+
+La región no es una recomendación fija ni una promesa de disponibilidad. Antes de aprovisionar, hay que comprobar requisitos de residencia y cumplimiento, compatibilidad del servicio, conectividad con las fuentes y destinos, resiliencia requerida y precios vigentes. La elección de región también puede afectar a los datos que se transfieren entre servicios.
+
+## 4. Servicios de datos del curso y sus responsabilidades
+
+Los nombres de productos pueden parecer intercambiables, pero resuelven funciones diferentes. En el flujo principal estudiado, Azure SQL aporta datos de origen, Azure Data Factory coordina la copia, Azure Storage conserva archivos o datos del lago y Databricks realiza transformaciones; las tablas analíticas se publican en Delta Gold. Power BI puede consumir el resultado para informes.
+
+| Servicio | Responsabilidad principal | No confundir con |
+|---|---|---|
+| **Azure Blob Storage / ADLS Gen2** | Almacenamiento de objetos y archivos; ADLS Gen2 agrega capacidades de espacio de nombres jerárquico para escenarios de analítica | Un motor SQL o una herramienta de orquestación |
+| **Azure Data Factory (ADF)** | Conectar fuentes y destinos, orquestar actividades y ejecutar movimientos de datos compatibles | El almacenamiento persistente del lago o el motor general de transformaciones pesadas |
+| **Azure Databricks** | Plataforma de cómputo y analítica para procesar datos; en el curso transforma y publica tablas Delta | Una cuenta de almacenamiento por sí sola |
+| **Azure SQL Database** | Base de datos relacional administrada, adecuada como fuente operacional en el ejemplo del curso | El destino Delta Gold de esa arquitectura |
+| **Azure Synapse Analytics** | Conjunto de capacidades analíticas de Azure que integra experiencias de SQL, Spark y pipelines, entre otras | Un único tipo de base de datos o un reemplazo idéntico de cualquier servicio del stack |
+| **Microsoft Fabric** | Plataforma SaaS integrada de analítica, con experiencias y elementos que trabajan sobre OneLake | Un sinónimo de Databricks o una extensión automática del flujo del curso |
+| **Power BI** | Modelar, explorar y visualizar información para análisis y reportes | El proceso de ingesta o la capa de almacenamiento original |
+
+La tabla es una orientación funcional y no una comparación exhaustiva de productos, capacidades o precios. En particular, Azure Synapse y Microsoft Fabric abarcan varias experiencias; su elección requiere revisar el caso de uso y el estado actual de cada servicio.
+
+### Arquitectura vista en el curso
+
+```text
+Azure SQL / archivos CSV
+          │
+          ▼
+Azure Data Factory ── coordina y copia ──> Blob Storage / ADLS (Bronze)
+                                               │
+                                               ▼
+                                      Databricks transforma
+                                               │
+                                               ▼
+                                    Delta Silver → Delta Gold
+                                      (hechos + dimensiones)
+                                               │
+                                               ▼
+                                           Power BI
+```
+
+El diagrama resume responsabilidades, no exige una implementación idéntica en todos los proyectos. **Azure SQL es una fuente; el destino analítico del curso es Delta Gold en Databricks; no se añade un Data Warehouse separado a esta ruta.** Data Factory programa y coordina las actividades y puede copiar datos mediante conectores compatibles; Databricks ejecuta las transformaciones y el almacenamiento de tablas Delta se apoya en el almacenamiento configurado para la plataforma.
+
+En cada límite hay que especificar formato, esquema, autenticación, permisos, red y comportamiento ante errores. Un pipeline no está completo solo porque una copia termine: también debe comprobar volumen, calidad, duplicados, trazabilidad y posibilidad de reintento sin perder ni repetir datos de forma indebida.
+
+## 5. Aprovisionar recursos y conectarlos con criterio
+
+Un flujo de trabajo de alto nivel para preparar una práctica cloud:
+
+1. **Definir el objetivo y el flujo de datos.** Precisar qué origen se leerá, qué resultado se necesita y qué servicios son realmente necesarios.
+2. **Revisar el contexto de la cuenta.** Confirmar directorio, suscripción, permisos y límites disponibles antes de crear recursos.
+3. **Elegir región y grupo de recursos.** Considerar proximidad de fuentes/destinos, requisitos de residencia, disponibilidad y costos; usar nombres que permitan identificar el propósito.
+4. **Crear y configurar los servicios.** Aplicar autenticación adecuada, acceso mínimo, redes y opciones de almacenamiento requeridas por el caso.
+5. **Establecer conexiones.** En ADF, una conexión o *linked service* describe cómo llegar a un origen o destino; un dataset puede describir la estructura o ubicación de los datos. Mantener secretos fuera del código y de los repositorios.
+6. **Construir y ejecutar una prueba pequeña.** Validar que la identidad pueda acceder, que el esquema y los datos sean correctos y que los registros lleguen al destino esperado.
+7. **Observar, documentar y limpiar.** Revisar ejecuciones, errores y consumo; conservar lo necesario y eliminar con cuidado los recursos de prueba que ya no se usarán.
+
+Los nombres exactos de botones, opciones, conectores y precios pueden variar con el portal y la evolución de Azure. Esta secuencia describe decisiones y controles, no una guía de interfaz inmutable. Eliminar un grupo de recursos puede borrar todos sus componentes y datos; antes de hacerlo, verificar dependencias, retención y cualquier material que deba conservarse.
+
+## 6. Costos, límites y responsabilidad operativa
+
+El proveedor administra infraestructura física y puede ofrecer escalado o servicios gestionados; el cliente sigue tomando decisiones que afectan disponibilidad, seguridad y factura. El consumo puede depender de horas aprovisionadas, capacidad de cómputo, almacenamiento, solicitudes, transferencia, licencias y nivel de servicio.
+
+- Un servicio detenido puede seguir generando cargos por almacenamiento, direcciones reservadas u otros componentes.
+- Un recurso de cómputo encendido sin trabajo puede acumular costo.
+- Transferir datos entre regiones o hacia redes externas puede tener cargos.
+- Las cuotas y ofertas gratuitas están sujetas a condiciones y pueden cambiar.
+- Alertas y presupuestos ayudan a detectar consumo, pero no siempre bloquean automáticamente el gasto.
+
+Los ejemplos de la clase sirven para entender que los servicios tienen costos y límites; **no deben leerse como precios actuales ni como garantía de un nivel gratuito**. Antes de desplegar, consulta la calculadora y la documentación de precios del proveedor para la región, configuración y fecha de uso concretas. Para una práctica, usa el tamaño mínimo viable, establece alertas y verifica qué recursos continúan activos al terminar.
+
+## 7. Síntesis de la Clase 4
+
+- Cloud computing ofrece recursos bajo demanda y medidos; no significa costo cero ni elimina la responsabilidad del cliente.
+- IaaS, PaaS y SaaS describen responsabilidades del servicio; nube pública, privada e híbrida describen modelos de despliegue.
+- Directorio, suscripción, grupo de recursos y recurso son ámbitos distintos; región y permisos deben elegirse deliberadamente.
+- Blob/ADLS almacena datos, ADF coordina y mueve datos, Databricks procesa y Delta Gold publica el modelo analítico del curso.
+- Azure SQL es una fuente en esta arquitectura; Synapse y Fabric son plataformas más amplias que se comparan por caso de uso, no como equivalentes directos.
+- Antes de crear recursos, validar permisos, región, seguridad y costo; después, observar la ejecución y limpiar con cuidado.
+
+## 8. Fuentes y bibliografía — Clase 4
+
+- Presentación de ICARO: `Clase 4 -.pptx.pdf`, 42 páginas. Temas: computación en la nube, modelos IaaS/PaaS/SaaS y público/privado/híbrido, organización de recursos de Azure, servicios utilizados en el curso y aprovisionamiento/conexión para mover datos.
+- [Microsoft Learn: introducción a Azure Data Factory](https://learn.microsoft.com/en-us/azure/data-factory/introduction).
+- [Microsoft Learn: Azure SQL Database como servicio PaaS](https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-database-paas-overview?view=azuresql).
+- [Microsoft Learn: introducción a Azure Synapse Analytics](https://learn.microsoft.com/en-us/azure/synapse-analytics/overview-what-is).
+- [Microsoft Learn: información general de Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/fundamentals/microsoft-fabric-overview).
+- Las descripciones de responsabilidades y el diagrama de arquitectura son una síntesis didáctica del material del curso; las capacidades, regiones, límites y precios deben confirmarse en la documentación vigente del proveedor.
