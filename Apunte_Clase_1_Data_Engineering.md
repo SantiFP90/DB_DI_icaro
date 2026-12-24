@@ -30,6 +30,38 @@ Una tabla organiza datos en **filas** (registros) y **columnas** (campos). Las b
 
 **Ejemplo:** `clientes.id_cliente` identifica a cada cliente; `ventas.cliente_id` indica quién realizó cada compra.
 
+### Diagramas entidad-relación y normalización
+
+Un **diagrama entidad-relación (ERD)** es el mapa de una base de datos relacional. Las entidades suelen convertirse en tablas; sus atributos, en columnas; y sus relaciones se representan mediante claves y cardinalidades:
+
+- **1:1:** una fila de una entidad se relaciona con una de la otra.
+- **1:N:** un cliente puede tener muchos pedidos; cada pedido pertenece a un cliente.
+- **N:M:** un pedido puede incluir muchos productos y un producto puede aparecer en muchos pedidos. Se representa con una tabla puente, por ejemplo `detalle_pedido`.
+
+SQL implementa este modelo mediante `CREATE TABLE`, claves primarias y foráneas, tipos y restricciones (`NOT NULL`, `UNIQUE`, `CHECK`). El ERD es el diseño visual; SQL define y aplica el esquema en la base.
+
+```sql
+CREATE TABLE pedido (
+    pedido_id INTEGER PRIMARY KEY,
+    cliente_id INTEGER NOT NULL REFERENCES cliente(cliente_id)
+);
+
+CREATE TABLE detalle_pedido (
+    pedido_id INTEGER NOT NULL REFERENCES pedido(pedido_id),
+    producto_id INTEGER NOT NULL REFERENCES producto(producto_id),
+    cantidad INTEGER NOT NULL CHECK (cantidad > 0),
+    PRIMARY KEY (pedido_id, producto_id)
+);
+```
+
+La **normalización** organiza las tablas para reducir repetición innecesaria y evitar anomalías al insertar, actualizar o borrar datos:
+
+1. **Primera forma normal (1FN):** cada celda contiene un valor atómico; no se guardan listas de productos o grupos repetidos dentro de una misma fila.
+2. **Segunda forma normal (2FN):** cumple 1FN y cada atributo que no es clave depende de la clave completa. Importa especialmente cuando la clave primaria es compuesta: en `detalle_pedido`, `nombre_producto` depende de `producto_id`, no de la combinación completa `(pedido_id, producto_id)`, por lo que corresponde a `producto`.
+3. **Tercera forma normal (3FN):** cumple 2FN y los atributos no clave no dependen de otros atributos no clave. Por ejemplo, si `ciudad_id` determina la provincia, guardar y repetir la provincia por cada cliente crea una dependencia transitiva; se puede modelar en una tabla `ciudad`.
+
+Una frase mnemotécnica es que cada atributo depende de **la clave, de toda la clave y nada más que la clave**. Las formas normales orientan el diseño, especialmente de sistemas transaccionales, pero no son una receta rígida para todos los modelos analíticos.
+
 ### Tipos de datos y formatos
 
 - **Estructurados:** esquema fijo de filas y columnas; por ejemplo, tablas SQL.
@@ -278,6 +310,22 @@ La preparación puede demandar gran parte del esfuerzo. Después del despliegue 
 - Scrum Guide 2020; Atlassian, recursos sobre Kanban.
 - IBM — CRISP-DM.
 - Git — documentación oficial de control de versiones.
+
+### Referencias oficiales verificadas
+
+Consultadas el 2026-12-17:
+
+- [Arquitectura medallón en Azure Databricks](https://learn.microsoft.com/en-us/azure/databricks/lakehouse/medallion): describe las capas Bronze, Silver y Gold como práctica recomendada. Son una referencia de diseño, no una garantía de calidad por sí misma.
+- [Azure Data Factory](https://learn.microsoft.com/en-us/azure/data-factory/introduction): integración y orquestación de movimientos y actividades ETL/ELT.
+- [Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/fundamentals/microsoft-fabric-overview): plataforma SaaS integrada con experiencias analíticas sobre OneLake.
+- [Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-database-paas-overview?view=azuresql): motor de base de datos relacional administrado como PaaS.
+- [Azure Synapse Analytics](https://learn.microsoft.com/en-us/azure/synapse-analytics/overview-what-is): integra capacidades SQL, Spark, pipelines, warehouse y análisis de big data; no debe reducirse a una sola función.
+- [Delta Lake en Azure Databricks](https://learn.microsoft.com/en-us/azure/databricks/delta/): agrega Parquet más un registro de transacciones y operaciones ACID, pudiendo respaldar cargas batch y streaming.
+- [Power BI](https://learn.microsoft.com/en-us/power-bi/fundamentals/power-bi-overview): plataforma de analítica y visualización para preparar, explorar y presentar datos.
+- [CDC de SQL Server](https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/about-change-data-capture-sql-server?view=sql-server-ver17): captura operaciones INSERT, UPDATE y DELETE. Las capacidades pueden diferir entre SQL Server, Azure SQL y otras variantes; verifica siempre la versión.
+- [AWS Glue](https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html): integración y ETL serverless. Es una referencia AWS, no una equivalencia técnica exacta de Azure Data Factory.
+- [Introducción a normalización relacional](https://learn.microsoft.com/en-us/previous-versions/troubleshoot/microsoft-365/microsoft-365-apps/access/database-normalization-description): recurso introductorio en una página de versiones anteriores. Útil para conceptos básicos, pero no como referencia normativa exclusiva de diseño moderno.
+- [Kimball: tablas de hechos](https://www.kimballgroup.com/2008/11/fact-tables/): antes de diseñar una tabla de hechos, define su grano: qué representa una sola fila.
 
 ## 14. Plantilla reutilizable para futuras clases
 
@@ -695,3 +743,104 @@ El material menciona una prueba de Databricks de 14 días; su disponibilidad, al
 - “Gratis” no siempre significa costo operativo cero; revisa límites, licencias, cómputo y condiciones vigentes.
 
 **Fuente:** presentación ICARO `Herramientas en la nube.pptx.pdf` (7 páginas).
+
+# Notas parciales de la clase en curso — OLTP y OLAP
+
+*Apunte provisional preparado a partir de las notas disponibles durante la clase. Se ampliará cuando se compartan más contenidos o la presentación; todavía no se asigna un número de clase.*
+
+## Explicación sencilla
+
+**OLTP** es el sistema que ayuda a operar el negocio en el momento. Registra transacciones individuales y actualiza sus datos a medida que ocurren. Por ejemplo, cuando alguien paga en la caja de un supermercado, el sistema registra esa compra y actualiza el inventario.
+
+**OLAP** es el entorno que ayuda a analizar el negocio y tomar decisiones. Reúne datos de muchas transacciones, suele conservar historia y permite consultas como “¿cuánto vendió cada tienda esta semana, por producto?”. En muchos casos recibe cargas batch periódicas y presenta los datos consolidados o resumidos.
+
+| Aspecto | OLTP — operación | OLAP — análisis |
+|---|---|---|
+| Propósito | Ejecutar las operaciones cotidianas | Analizar resultados y apoyar decisiones |
+| Trabajo típico | Registrar o actualizar una transacción puntual | Consultar y agregar datos de muchos registros |
+| Actualización | Conforme ocurren las operaciones | A menudo mediante cargas batch periódicas |
+| Datos | Actuales y detallados | Históricos, acumulados y con frecuencia consolidados |
+| Estructura | Normalizada para reducir redundancia y mantener integridad transaccional | Desnormalizada o parcialmente normalizada para acelerar consultas analíticas; puede tener redundancia controlada |
+| Ejemplo | Registrar una compra en caja | Comparar ventas por tienda, semana y producto |
+
+**Cómo se relacionan:** no son opciones rivales. OLTP permite que la operación diaria funcione; OLAP usa datos extraídos de uno o más sistemas operacionales para estudiar tendencias y resultados. Un Data Warehouse suele cumplir el papel analítico OLAP. Las cargas batch son frecuentes, aunque la arquitectura puede variar según la necesidad de actualización.
+
+## Diagramas ER y modelos dimensionales: estrella y copo de nieve
+
+Un ERD puede dibujar tanto un modelo relacional de OLTP como uno analítico. La notación muestra entidades/tablas, atributos y relaciones; las cardinalidades 1:1, 1:N y N:M explican cuántos registros se vinculan. En una aplicación, por ejemplo, `cliente` se relaciona 1:N con `pedido`. Un pedido y un producto tienen una relación N:M, que se resuelve con `detalle_pedido`.
+
+En un modelo dimensional, la tabla de **hechos** guarda eventos o medidas —por ejemplo, unidades, importe, descuento y costo por venta— y las **dimensiones** describen su contexto —cliente, producto, fecha y sucursal—. La imagen de ventas con una tabla de hechos conectada directamente a estas dimensiones representa un **esquema estrella**:
+
+```text
+                  DIM_CLIENTE
+                       |
+DIM_FECHA — VENTAS (hechos) — DIM_PRODUCTO
+                       |
+                  DIM_SUCURSAL
+```
+
+Por ejemplo, `DIM_FECHA` puede describir día, mes, trimestre y año; `DIM_CLIENTE`, nombre, segmento, ciudad y país; `DIM_PRODUCTO`, nombre, categoría, precio, proveedor y marca; y `DIM_SUCURSAL`, nombre, ubicación, ciudad, tamaño y región. Así, la pregunta “¿qué cantidad e importe se vendieron por producto y sucursal este mes?” combina las medidas de `VENTAS` con las descripciones de sus dimensiones. Solo se deben incluir atributos personales como un correo electrónico si existe una necesidad legítima; aplica minimización, acceso restringido y las políticas de privacidad correspondientes.
+
+En una estrella, esos atributos descriptivos suelen estar juntos en su dimensión, por ejemplo ciudad dentro de `DIM_CLIENTE` y categoría dentro de `DIM_PRODUCTO`. Esto suele hacer las consultas más sencillas, con menos joins, aunque algunos valores descriptivos puedan repetirse.
+
+El **copo de nieve** es una variación de la estrella: mantiene los hechos conectados a dimensiones principales, pero normaliza algunas de ellas en subdimensiones para reducir repeticiones. Por ejemplo, `DIM_CLIENTE` puede apuntar a `DIM_CIUDAD`; y la rama del producto puede continuar desde `DIM_PRODUCTO` a `DIM_CATEGORIA` y luego a `DIM_DEPARTAMENTO`. Este último diagrama de la clase muestra justamente esa rama de producto:
+
+```text
+VENTAS (hechos)
+├── DIM_FECHA
+├── DIM_CLIENTE ── DIM_CIUDAD
+├── DIM_PRODUCTO ── DIM_CATEGORIA ── DIM_DEPARTAMENTO
+└── DIM_SUCURSAL
+```
+
+| Diseño | Ventaja típica | Trade-off típico |
+|---|---|---|
+| Estrella | Menos tablas y joins; modelo sencillo e intuitivo para consultar | Algunos atributos descriptivos pueden repetirse |
+| Copo de nieve | Reduce repetición y facilita mantener jerarquías y atributos compartidos en un solo lugar | Más tablas y joins; consulta y modelo menos directos, y el rendimiento puede verse afectado según el motor y la consulta |
+
+No hay un patrón universalmente mejor. La elección depende de las necesidades de consulta, mantenimiento, consistencia y plataforma. **Estrella/copo de nieve** son patrones de modelado dimensional; **1FN/2FN/3FN** son formas normales; un **ERD** es el diagrama que puede representar ambos tipos de modelos. En analítica es frecuente desnormalizar dimensiones para facilitar consultas; el copo de nieve normaliza parte de ellas.
+
+## Cargas de tablas de hechos y dimensiones lentamente cambiantes
+
+Las cargas se diferencian por cuánto leen y qué tipo de cambios capturan:
+
+| Estrategia | Qué hace | Consideración |
+|---|---|---|
+| Carga inicial | Pobla el Data Warehouse desde cero con todo el histórico disponible. Suele hacerse una vez al empezar. | Deja el punto de partida histórico completo. |
+| Incremental append | Añade filas nuevas desde el último watermark (marca de progreso) o punto de corte. | Es eficiente, pero por sí sola no corrige filas existentes ni detecta borrados físicos. |
+| Upsert / `MERGE` | Compara por una clave estable: inserta filas nuevas y actualiza las existentes que cambiaron. | Captura correcciones si la extracción trae las filas modificadas y la clave es consistente. |
+| Full refresh | Vuelve a leer el origen completo y reemplaza o recrea toda la tabla. | Sencillo y refleja el snapshot actual, pero lee y procesa todo. |
+
+**Carga inicial y full refresh no son sinónimos:** ambas pueden mover todo el conjunto, pero la inicial establece la población histórica al comenzar; un full refresh vuelve a reconstruir la tabla completa en ejecuciones posteriores.
+
+**Ejemplo de carga:** el origen tiene 7 filas al ejecutar el pipeline; frente al destino, 2 son nuevas y 1 es una corrección de un registro ya conocido. El append mueve solo las 2 nuevas y deja sin aplicar la corrección. El upsert procesa 3 filas (2 inserciones y 1 actualización). El full refresh vuelve a procesar las 7 filas. Los números representan filas leídas/procesadas, no necesariamente el mismo costo en todos los motores.
+
+Para registrar eliminaciones se necesita recibir esa información: por ejemplo, **CDC** (captura de cambios), un tombstone o un indicador de borrado lógico (*soft delete*). Si la fuente borra una fila sin dejar señal, append y upsert no pueden inferirlo solo de las filas entrantes; se puede reconciliar contra el origen o programar un full refresh periódico.
+
+Para que una ejecución pueda repetirse de forma segura, conviene que append/upsert use una **clave estable** y un watermark controlado. La idempotencia significa que reintentar el mismo lote no genera duplicados ni resultados incorrectos; un `MERGE` por una clave no nula y única suele ayudar, pero no sustituye validar las claves ni manejar cambios y borrados.
+
+### Slowly Changing Dimensions (SCD)
+
+Las dimensiones pueden cambiar: por ejemplo, un cliente ficticio, Carlos, cambia su ciudad de Guadalajara a Córdoba. Las **Slowly Changing Dimensions (SCD)** son estrategias para decidir si se conserva o no la historia de esos atributos:
+
+| Tipo | Qué ocurre ante un cambio | Qué se puede responder |
+|---|---|---|
+| SCD 0 | No se cambia el atributo original; por ejemplo, se conserva la fecha de nacimiento tal como se registró. | El valor original protegido. |
+| SCD 1 | Se sobrescribe el dato en la misma fila. No se guarda historial del valor anterior. | El valor actual, no qué valor regía antes. |
+| SCD 2 | Se inserta una nueva fila con una clave sustituta y fechas de vigencia; la versión anterior se conserva y se cierra. | El valor actual y el valor que regía en una fecha histórica. |
+
+**Antes del cambio:** una única fila tiene `cliente_id = C001`, nombre `Carlos` y ciudad `Guadalajara`.
+
+**Después con SCD 1:** se reemplaza Guadalajara por Córdoba en esa misma fila. Una consulta ve Córdoba, pero la ciudad anterior ya no está en la dimensión.
+
+**Después con SCD 2:** se conserva la fila anterior y se agrega una versión nueva con otra clave sustituta:
+
+```text
+cliente_key | cliente_id | ciudad     | valid_from | valid_to   | is_current
+101         | C001       | Guadalajara| 2025-01-01 | 2025-01-31 | No
+205         | C001       | Córdoba    | 2025-02-01 | NULL       | Sí
+```
+
+`cliente_id` identifica a Carlos en el sistema de origen; `cliente_key` es la clave sustituta que identifica cada versión dimensional. Una venta histórica debe guardar la clave sustituta de la versión vigente en la fecha del hecho: una venta de enero apunta a `cliente_key = 101` (Guadalajara), mientras una venta desde febrero apunta a `cliente_key = 205` (Córdoba). Así, los informes históricos reflejan la ciudad del cliente cuando ocurrió cada venta.
+
+El diseño responde a la pregunta de negocio: si solo importa el estado actual, SCD 1 puede ser suficiente; si importa reconstruir el estado histórico al momento de cada venta o evento, SCD 2 conserva esa historia. No todos los atributos necesitan la misma estrategia.

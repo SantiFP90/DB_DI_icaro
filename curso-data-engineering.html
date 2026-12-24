@@ -285,6 +285,23 @@
             <tr><td>Tipo de dato</td><td>entero, decimal, texto, fecha</td><td>Evita valores incompatibles</td></tr>
           </tbody></table></div>
           <p><strong>SQL</strong> permite consultar y modificar datos relacionales. CRUD resume las operaciones: crear, leer, actualizar y borrar. Antes de ejecutar un <code>DELETE</code>, verifica el filtro <code>WHERE</code>; sin él, podrías afectar todas las filas.</p>
+          <div class="callout info">
+            <strong>Notas parciales de la clase en curso — diagramas ER y normalización.</strong>
+            <p>Un <strong>diagrama entidad-relación (ERD)</strong> es el mapa de la base: las entidades suelen convertirse en tablas, sus atributos en columnas y las relaciones se implementan con claves. Una relación puede ser <strong>1:1</strong> (una persona y su perfil único), <strong>1:N</strong> (un cliente tiene muchos pedidos) o <strong>N:M</strong> (un pedido incluye productos que aparecen en muchos pedidos); una tabla puente como <code>detalle_pedido</code> representa esta última. SQL convierte el diseño en tablas, claves primarias y foráneas, tipos y restricciones.</p>
+            <details><summary>Ejemplo SQL: pedido y tabla puente</summary><pre><code class="language-sql">CREATE TABLE pedido (
+  pedido_id INTEGER PRIMARY KEY,
+  cliente_id INTEGER NOT NULL REFERENCES cliente(cliente_id)
+);
+
+CREATE TABLE detalle_pedido (
+  pedido_id INTEGER NOT NULL REFERENCES pedido(pedido_id),
+  producto_id INTEGER NOT NULL REFERENCES producto(producto_id),
+  cantidad INTEGER NOT NULL CHECK (cantidad &gt; 0),
+  PRIMARY KEY (pedido_id, producto_id)
+);</code></pre></details>
+            <p><strong>Normalizar</strong> reduce repeticiones innecesarias y anomalías al insertar, actualizar o borrar. <strong>Primera forma normal (1FN):</strong> un valor atómico por celda, no una lista de productos en una columna. <strong>Segunda forma normal (2FN):</strong> cumple 1FN y cada atributo no clave depende de toda la clave; en una clave compuesta de detalle de pedido, el nombre del producto depende solo de <code>producto_id</code>, así que pertenece a <code>producto</code>. <strong>Tercera forma normal (3FN):</strong> cumple 2FN y evita que un atributo no clave dependa de otro no clave; si <code>ciudad_id</code> determina la provincia, puede guardarse provincia en <code>ciudad</code>, en vez de repetirla por cliente.</p>
+            <p>Una regla mnemotécnica: cada atributo depende de <em>la clave, de toda la clave y nada más que la clave</em>. Estas formas normales orientan sobre todo el diseño transaccional; no son una receta rígida para todos los modelos analíticos.</p>
+          </div>
           <h3>Fuentes, formatos y evolución</h3>
           <p>Los datos pueden llegar desde bases relacionales, archivos manuales, APIs, ERP (ventas, compras, inventario y contabilidad) o CRM (interacciones y oportunidades). Los archivos que cambian de columnas, formatos de fecha o tipos sin aviso requieren validación de esquema, tipos, nulos y duplicados. Cuando sea posible, una conexión estable a la fuente reduce estos riesgos.</p>
           <p>La disciplina evolucionó desde mainframes y bases relacionales/SQL hacia Data Warehouses, procesamiento distribuido con Hadoop y plataformas cloud con automatización y streaming. Las herramientas no eliminan la necesidad de entender la fuente y el objetivo.</p>
@@ -329,6 +346,54 @@
           <div class="table-wrap"><table><thead><tr><th>Operación</th><th>Movimiento de análisis</th><th>Ejemplo</th></tr></thead><tbody>
             <tr><td>Drill-down</td><td>Más detalle</td><td>Año → mes → día</td></tr><tr><td>Roll-up</td><td>Más resumen</td><td>Día → mes</td></tr><tr><td>Slice / dice</td><td>Filtrar dimensiones</td><td>Una tienda o varias tiendas en enero</td></tr>
           </tbody></table></div>
+          <div class="callout info">
+            <strong>Notas parciales de la clase en curso — OLTP y OLAP.</strong>
+            <p><strong>OLTP</strong> es la parte operativa: registra una transacción a medida que ocurre. Por ejemplo, la caja del supermercado registra cada compra y actualiza el inventario. Sus datos son actuales y detallados; una estructura normalizada ayuda a reducir redundancia y cuidar la integridad de cada operación.</p>
+            <p><strong>OLAP</strong> es la parte analítica: reúne datos de muchas operaciones para responder preguntas del negocio. Por ejemplo: “¿cuánto vendió cada tienda esta semana, por producto?”. Suele conservar historia; puede recibir cargas batch periódicas y presentar datos consolidados o resumidos. Su estructura puede estar desnormalizada o parcialmente normalizada, con redundancia controlada para agilizar consultas.</p>
+            <p><strong>No compiten:</strong> OLTP hace posible la operación diaria; OLAP analiza sus resultados. Un Data Warehouse suele cumplir el rol OLAP y alimentarse desde uno o más sistemas operacionales. Estas son notas provisionales; se ampliarán con el resto de la clase.</p>
+          </div>
+          <div class="callout info">
+            <strong>Notas parciales de la clase en curso — modelo estrella y copo de nieve.</strong>
+            <p>En un modelo dimensional, una tabla de <strong>hechos</strong> registra eventos o medidas —por ejemplo, cantidad, importe, descuento y costo por venta— y las <strong>dimensiones</strong> aportan contexto —cliente, producto, fecha y sucursal—. Un diagrama con hechos conectados directamente a las dimensiones es una <strong>estrella</strong>.</p>
+            <pre><code>ESTRELLA
+ DIM_CLIENTE     DIM_FECHA     DIM_PRODUCTO
+       \             |             /
+          VENTAS (hechos)
+                |
+           DIM_SUCURSAL</code></pre>
+            <p>Por ejemplo, <code>DIM_FECHA</code> puede guardar día, mes, trimestre y año; <code>DIM_CLIENTE</code>, nombre, segmento, ciudad y país; <code>DIM_PRODUCTO</code>, nombre, categoría, precio, proveedor y marca; y <code>DIM_SUCURSAL</code>, nombre, ubicación, ciudad, tamaño y región. Así se consulta cantidad e importe por producto, sucursal y periodo. Incluye datos personales como correo solo si son necesarios; aplica minimización, permisos adecuados y las reglas de privacidad. En una estrella, las descripciones suelen quedar juntas en cada dimensión: resulta más sencillo consultar y hay menos joins, aunque algunos atributos puedan repetirse.</p>
+            <p>El <strong>copo de nieve</strong> es una variante: los hechos siguen conectados a las dimensiones principales, pero algunas se normalizan en subdimensiones para reducir repetición. Por ejemplo, <code>DIM_CLIENTE</code> se conecta con <code>DIM_CIUDAD</code>, y la rama de producto puede continuar de producto a categoría y a departamento:</p>
+            <pre><code>COPO DE NIEVE
+VENTAS (hechos)
+├── DIM_FECHA
+├── DIM_CLIENTE → DIM_CIUDAD
+├── DIM_PRODUCTO → DIM_CATEGORIA → DIM_DEPARTAMENTO
+└── DIM_SUCURSAL</code></pre>
+            <p>El copo facilita mantener jerarquías y atributos compartidos en un solo lugar, a cambio de más tablas y joins, lo que puede hacer la consulta menos intuitiva o afectar su rendimiento según el motor y la consulta.</p>
+            <p><strong>No confundir:</strong> un ERD es el mapa que representa tablas y relaciones; puede mostrar modelos OLTP o analíticos. Estrella/copo de nieve son patrones dimensionales, mientras que 1FN/2FN/3FN son formas normales. La estrella prioriza simplicidad de consulta; el copo reduce repetición en dimensiones. La elección depende del uso y la plataforma.</p>
+          </div>
+          <div class="callout info" id="loading-scd-notes">
+            <strong>Notas parciales de la clase en curso — cargas y dimensiones lentamente cambiantes.</strong>
+            <p><strong>Carga inicial:</strong> poblar el DW desde cero con todo el histórico disponible, normalmente al comenzar. <strong>Full refresh:</strong> volver a leer y reemplazar la tabla completa en cada recarga; es sencillo y refleja el snapshot del origen, pero procesa todos los registros. No son lo mismo: la carga inicial establece el punto de partida histórico; el full refresh puede repetirse.</p>
+            <div class="table-wrap"><table><thead><tr><th>Estrategia</th><th>Qué cambia</th><th>Límite a considerar</th></tr></thead><tbody>
+              <tr><td>Incremental append</td><td>Añade registros nuevos desde el último watermark (marca de progreso).</td><td>No aplica por sí solo correcciones existentes ni descubre borrados físicos.</td></tr>
+              <tr><td>Upsert / MERGE</td><td>Por clave estable, inserta nuevos y actualiza existentes modificados.</td><td>La extracción debe traer cambios y la clave debe ser consistente.</td></tr>
+            </tbody></table></div>
+            <p>Ejemplo: el origen trae 7 filas; 2 son nuevas y 1 corrige una existente. Append procesa las 2 nuevas y omite la corrección; upsert procesa 3 (2 inserciones + 1 actualización); full refresh procesa las 7. Para detectar borrados hacen falta eventos CDC, tombstones o marcas de borrado lógico; sin ellos, reconcilia con la fuente o programa un full periódico. Una clave estable y un watermark controlado permiten reintentos idempotentes, sin duplicados.</p>
+            <p><strong>SCD (Slowly Changing Dimensions)</strong> define cómo conservar cambios de atributos descriptivos. Imagina que Carlos cambia de Guadalajara a Córdoba:</p>
+            <div class="table-wrap"><table><thead><tr><th>Tipo</th><th>Estrategia</th><th>Historia que queda</th></tr></thead><tbody>
+              <tr><td>SCD 0</td><td>No actualizar el atributo original, como la fecha de nacimiento registrada.</td><td>Se conserva el valor original.</td></tr>
+              <tr><td>SCD 1</td><td>Sobrescribir la fila con el valor nuevo.</td><td>Solo queda el valor actual.</td></tr>
+              <tr><td>SCD 2</td><td>Insertar una nueva versión con surrogate key y fechas de vigencia.</td><td>Se conservan los valores históricos.</td></tr>
+            </tbody></table></div>
+            <p><strong>Antes del cambio:</strong> <code>C001 | Carlos | Guadalajara</code>. <strong>Después con SCD 1:</strong> la misma fila queda <code>C001 | Carlos | Córdoba</code>; se ve el dato actual, pero Guadalajara se pierde del historial.</p>
+            <p><strong>Después con SCD 2:</strong> se cierra la fila anterior y se inserta una nueva versión con otra clave sustituta:</p>
+            <div class="table-wrap"><table><thead><tr><th>cliente_key</th><th>cliente_id</th><th>ciudad</th><th>valid_from</th><th>valid_to</th><th>is_current</th></tr></thead><tbody>
+              <tr><td>101</td><td>C001</td><td>Guadalajara</td><td>2025-01-01</td><td>2025-01-31</td><td>No</td></tr>
+              <tr><td>205</td><td>C001</td><td>Córdoba</td><td>2025-02-01</td><td>vacío (NULL)</td><td>Sí</td></tr>
+            </tbody></table></div>
+            <p><code>cliente_id</code> identifica a Carlos en el origen; <code>cliente_key</code> identifica cada versión dimensional. Una venta histórica debe apuntar a la clave de la versión vigente cuando ocurrió: venta de enero → 101 (Guadalajara); venta desde febrero → 205 (Córdoba). Elige SCD según la pregunta de negocio: “¿cuál es el dato actual?” puede resolverse con SCD 1; “¿qué dato regía cuando ocurrió la venta?” requiere conservar historia, por ejemplo con SCD 2. No todos los atributos requieren la misma estrategia.</p>
+          </div>
           <p>BI tradicional sigue siendo útil para informes estables, históricos y gobernados. Las arquitecturas modernas amplían las opciones cuando hay más formatos, volumen o necesidad de menor latencia; no vuelven obsoleto todo Data Warehouse.</p>
         </section>
 
@@ -401,11 +466,13 @@ VALUES (o.venta_id, o.importe);</code></pre><p><code>venta_id</code> representa 
             <tr><td>Silver</td><td>Validar, relacionar y estandarizar.</td><td>Ventas relacionadas con productos.</td></tr><tr><td>Gold</td><td>Datos listos para consumo y análisis.</td><td>Importe por tienda y mes.</td></tr>
           </tbody></table></div>
           <p>RAW más Bronze, Silver y Gold se conoce como arquitectura medallón. Los límites varían: conservar el original puede permitir rehacer transformaciones y reducir consultas repetidas al origen.</p>
+          <div class="callout info"><strong>Medallón: práctica, no garantía.</strong> Bronze suele conservar una representación cercana al origen, Silver valida y prepara datos compartibles y Gold organiza productos analíticos. La descripción exacta depende del equipo. Microsoft documenta estas capas como una práctica recomendada; no hace que todos los datos sean automáticamente confiables. <a href="https://learn.microsoft.com/en-us/azure/databricks/lakehouse/medallion" target="_blank" rel="noopener noreferrer">Referencia oficial de Microsoft Learn</a>.</div>
           <div class="two-col">
             <div class="lesson-card"><h3>Data Lake</h3><p>Repositorio flexible para formatos tabulares y no tabulares, como CSV, JSON, imágenes y logs. Sin organización ni gobierno puede volverse un “data swamp”.</p></div>
             <div class="lesson-card"><h3>Data Warehouse</h3><p>Datos organizados principalmente para análisis, con estructuras y reglas preparadas para consultas y reportes gobernados.</p></div>
           </div>
           <div class="lesson-card" style="margin-top:1rem"><h3>Lakehouse y Delta Lake</h3><p>Lakehouse combina archivos flexibles de un lake con capacidades de tablas y gestión analítica. Delta Lake añade un registro transaccional y operaciones como UPDATE, DELETE, MERGE y consulta de versiones, según configuración. CSV o Parquet sueltos no ofrecen por sí solos garantías ACID. ACID significa atomicidad, consistencia, aislamiento y durabilidad.</p></div>
+          <p><a href="https://learn.microsoft.com/en-us/azure/databricks/delta/" target="_blank" rel="noopener noreferrer">Delta Lake en Azure Databricks</a> combina archivos Parquet con un transaction log; puede apoyar garantías ACID y cargas batch o streaming. Microsoft Fabric ofrece una plataforma SaaS integrada alrededor de experiencias analíticas y OneLake: <a href="https://learn.microsoft.com/en-us/fabric/fundamentals/microsoft-fabric-overview" target="_blank" rel="noopener noreferrer">Microsoft Fabric overview</a>.</p>
           <h3>Big Data: las 3 V</h3>
           <div class="keyline"><div><b>Volumen</b><small>Mucha cantidad de datos.</small></div><div><b>Velocidad</b><small>Rapidez de generación y procesamiento requerido.</small></div><div><b>Variedad</b><small>Diversidad de fuentes y formatos.</small></div></div>
           <p>Hadoop ofrece un ecosistema distribuido; Spark procesa datos en paralelo y PySpark permite usarlo desde Python. pandas es práctico cuando los datos caben razonablemente en una máquina. Kafka transporta flujos de eventos. Elige la herramienta según tamaño, tiempo y arquitectura: distribuido no es automáticamente mejor.</p>
@@ -463,7 +530,8 @@ VALUES (o.venta_id, o.importe);</code></pre><p><code>venta_id</code> representa 
             <tr><td>Data Warehouse</td><td>—</td><td>Synapse / Fabric</td><td>Redshift</td></tr>
           </tbody></table></div>
           <p><strong>Cómo pensar el stack Azure:</strong> ADLS guarda archivos; ADF coordina movimientos y tareas; Databricks transforma con Spark, SQL o Python; Azure SQL ofrece una base relacional administrada; Power BI comunica resultados. ADF y Databricks no son intercambiables.</p>
-          <p>Step Functions coordina flujos de trabajo; MWAA es Airflow administrado en AWS. Colab es un entorno de notebooks, no un almacenamiento de objetos; SQLite es una base embebida de práctica, mientras RDS administra motores relacionales.</p>
+          <p><a href="https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-database-paas-overview?view=azuresql" target="_blank" rel="noopener noreferrer">Azure SQL Database</a> es un motor relacional administrado como PaaS. <a href="https://learn.microsoft.com/en-us/azure/synapse-analytics/overview-what-is" target="_blank" rel="noopener noreferrer">Azure Synapse Analytics</a> integra capacidades SQL, Spark, pipelines, warehouse y big data; no conviene encasillarlo como un único servicio. <a href="https://learn.microsoft.com/en-us/power-bi/fundamentals/power-bi-overview" target="_blank" rel="noopener noreferrer">Power BI</a> cubre analítica y visualización.</p>
+          <p>Step Functions coordina flujos de trabajo; MWAA es Airflow administrado en AWS. <a href="https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html" target="_blank" rel="noopener noreferrer">AWS Glue</a> ofrece integración y ETL serverless, pero no es una equivalencia técnica exacta de Azure Data Factory. Colab es un entorno de notebooks, no un almacenamiento de objetos; SQLite es una base embebida de práctica, mientras RDS administra motores relacionales.</p>
           <p>Una ruta local para aprender puede ser <code>CSV/API → Airflow → pandas → SQLite → Power BI</code>. Es una alternativa didáctica; no reemplaza los servicios cloud del curso. On-premises ofrece control directo con inversión y mantenimiento propios; la nube escala bajo demanda, pero introduce costos variables y dependencia del proveedor.</p>
           <h3>Costos: revisa antes de desplegar</h3>
           <p>Python, SQLite y Airflow pueden ser software gratuito, pero ejecutar y operar infraestructura cuesta recursos. Planes gratuitos de Colab, GitHub o Codespaces tienen límites; licencias de BI pueden afectar el uso compartido; storage, cómputo, Databricks o servicios administrados dependen del consumo y del tiempo activos.</p>
@@ -523,6 +591,16 @@ FROM ventas_demo;</code></pre></details>
             <label for="qualityAnswer">Elige una respuesta:</label>
             <select id="qualityAnswer"><option value="">Elige una opción</option><option value="drop">Eliminar silenciosamente los 2 registros y reportar solo 60</option><option value="quarantine">Guardar 60 válidos, identificar los 2 rechazados y registrar el motivo</option><option value="accept">Aceptar todo sin validación</option></select>
             <button class="action" type="button" data-check="quality">Comprobar</button><p class="feedback" id="qualityFeedback" aria-live="polite"></p>
+          </div>
+          <div class="practice">
+            <h3>Ejercicio 4: elige una carga y una SCD</h3>
+            <p>El origen tiene 7 filas: 2 nuevas y 1 corregida. Quieres insertar las nuevas y aplicar la corrección. Además, necesitas que cada venta histórica conserve la ciudad que tenía el cliente cuando ocurrió.</p>
+            <label for="loadScdLoad">¿Qué estrategia de carga conviene?</label>
+            <select id="loadScdLoad"><option value="">Elige una opción</option><option value="append">Incremental append</option><option value="upsert">Upsert / MERGE por clave estable</option><option value="full">Full refresh</option></select>
+            <label for="loadScdType">¿Qué tipo SCD conserva el historial de ciudad?</label>
+            <select id="loadScdType"><option value="">Elige una opción</option><option value="0">SCD 0</option><option value="1">SCD 1</option><option value="2">SCD 2</option></select>
+            <button class="action" type="button" data-check="load-scd">Comprobar</button>
+            <p class="feedback" id="loadScdFeedback" aria-live="polite"></p>
           </div>
           <div class="callout success"><strong>Contexto del apunte:</strong> el ejercicio de ventas original reporta solo resultados agregados: 60 ventas, 173 unidades, total 38.494 (moneda no especificada) y mayor importe por tienda T012 de 4.078. Esas cifras describen el material de estudio; no se incluyen filas originales ni datos de clientes.</div>
         </section>
@@ -651,6 +729,14 @@ FROM ventas_demo;</code></pre></details>
           } else if (kind === "quality") {
             var quality = document.getElementById("qualityAnswer").value;
             feedback("qualityFeedback", quality === "quarantine" ? "¡Correcto! Conserva los válidos y deja los rechazos identificados con su motivo." : "Conviene conservar trazabilidad: no aceptar todo ni borrar los registros rechazados sin explicación.", quality === "quarantine");
+          } else if (kind === "load-scd") {
+            var loadStrategy = document.getElementById("loadScdLoad").value;
+            var scdType = document.getElementById("loadScdType").value;
+            var correct = loadStrategy === "upsert" && scdType === "2";
+            feedback("loadScdFeedback", correct
+              ? "¡Correcto! Upsert inserta las 2 nuevas y actualiza la corregida; SCD 2 conserva la versión de ciudad vigente para cada venta."
+              : "Pista: el append no aplica la corrección, y sobrescribir la dimensión pierde la ciudad histórica. Busca la estrategia que hace ambas cosas.",
+            correct);
           } else if (kind === "architecture") {
             var text = document.getElementById("architectureAnswer").value.toLocaleLowerCase("es");
             var checks = [
