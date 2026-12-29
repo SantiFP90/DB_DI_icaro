@@ -31,8 +31,9 @@ from reportlab.platypus import (
 
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_SOURCE = ROOT / "Volumen_01.md"
-OUTPUT = ROOT / "Volumen_01.pdf"
+DEFAULT_SOURCE = ROOT / "Libro_Data_Engineering.md"
+OUTPUT = ROOT / "Libro_Data_Engineering.pdf"
+BOOK_LABEL = "LIBRO COMPLETO"
 ASSETS = ROOT / "assets"
 CONTENT_WIDTH = A4[0] - 32 * mm
 INK = colors.HexColor("#1f2328")
@@ -775,36 +776,25 @@ if __name__ == "__main__":
         "--source",
         type=Path,
         default=DEFAULT_SOURCE,
-        help="Manuscrito Markdown (predeterminado: libro/Volumen_01.md).",
+        help="Manuscrito Markdown (predeterminado: libro/Libro_Data_Engineering.md).",
     )
     parser.add_argument(
         "--output",
         type=Path,
         default=OUTPUT,
-        help="Ruta del PDF de salida (predeterminado: libro/Volumen_01.pdf).",
-    )
-    parser.add_argument(
-        "--start-page",
-        type=int,
-        default=1,
-        help=(
-            "Primer número de página global. El total mostrado será "
-            "start-page + páginas físicas del PDF - 1."
-        ),
+        help="Ruta del PDF de salida (predeterminado: libro/Libro_Data_Engineering.pdf).",
     )
     args = parser.parse_args()
-    if args.start_page < 1:
-        parser.error("--start-page debe ser mayor o igual que 1.")
 
     source_path = args.source.resolve()
     output_path = args.output.resolve()
-    volume_label = source_path.stem.replace("_", " ").upper()
+    volume_label = BOOK_LABEL
     entries: list[tuple[int, str, int]] = []
     for _ in range(6):
-        canvasmaker = numbered_canvas_factory(args.start_page, volume_label)
+        canvasmaker = numbered_canvas_factory(1, volume_label)
         document = BookDocTemplate(
             str(output_path),
-            start_page=args.start_page,
+            start_page=1,
             volume_label=volume_label,
         )
         document.build(
@@ -821,4 +811,4 @@ if __name__ == "__main__":
         raise RuntimeError("No se pudo determinar la cantidad de páginas generadas.")
     print(f"PDF generado: {output_path}")
     print(f"Páginas físicas: {physical_pages}")
-    print(f"Numeración global: {args.start_page}-{args.start_page + physical_pages - 1}")
+    print(f"Numeración global: 1-{physical_pages}")
