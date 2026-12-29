@@ -27,25 +27,31 @@
 - Las capturas recibidas se acompañan de explicaciones que contextualizan el flujo; los diagramas y ejemplos adicionales se reformulan en texto propio.
 - Las referencias oficiales verificadas el 17 de diciembre de 2026 aparecen al final de la Parte I; la documentación se cita como material para profundizar, no como sustituto de la clase.
 
-## Continuidad para el Volumen 2
+## Volumen 2
 
-El próximo volumen es el **Volumen 02**, comienza con la **Clase 3** y la numeración global empieza en la **página 29**. Para generar su PDF cuando exista el manuscrito:
+- **Corte editorial:** 29 de diciembre de 2026.
+- **Archivo fuente:** [`Volumen_02.md`](Volumen_02.md).
+- **PDF canónico e imprimible:** [`Volumen_02.pdf`](Volumen_02.pdf).
+- **Contenido:** Parte VI, Clase 5 — Introducción a Azure Data Factory: orquestación y movimiento de datos en la nube; breve comparación con Data Factory in Microsoft Fabric.
+- **Fuente primaria:** presentación de ICARO `Clase 5 -.pptx.pdf` (39 páginas).
+- **Páginas:** 11 páginas físicas; numeración global `29 / 39` a `39 / 39`. La última página del Volumen 2 es la 39.
+- **Portada:** el generador toma el subtítulo del segundo encabezado Markdown; el recuadro de volumen mantiene una descripción editorial genérica para no mostrar clases del volumen anterior.
+
+Para reproducir el PDF desde la raíz del repositorio:
 
 ```powershell
 python libro/generar_pdf.py --source libro/Volumen_02.md --output libro/Volumen_02.pdf --start-page 29
 ```
 
-Si el Volumen 2 tuviera, por ejemplo, 20 páginas físicas, sus pies irían de `29 / 48` a `48 / 48`. La sección parcial de OLTP/OLAP permanece en el apéndice de este volumen hasta que la siguiente presentación confirme si corresponde integrarla a esa clase.
-
 Al recibir una clase nueva:
 
-1. Abrir `Volumen_02.md` para la siguiente entrega, conservando el material original de los volúmenes anteriores.
-2. Registrar fecha, título exacto de la Clase 3, presentación/notas de origen y referencias actuales.
-3. Marcar los apuntes incompletos como provisionales hasta tener el material correspondiente.
-4. Actualizar el índice general y volver a generar el PDF del volumen que se haya modificado.
+1. Crear `Volumen_03.md` como continuación del material previo, preservando intactos los volúmenes ya publicados.
+2. Incorporar la siguiente clase con su título, fecha, fuente primaria y referencias oficiales actuales cuando sean útiles.
+3. Iniciar la numeración global en la página indicada al final de este documento.
+4. Regenerar el PDF de ese volumen y comprobar el total de páginas físicas, el índice y los pies numerados.
 5. Mantener los ejemplos anonimizados; no copiar CSV con nombres, correos, credenciales u otros datos personales.
-6. Incorporar cómics o imágenes aportados en futuras clases solo cuando estén adjuntos y puedan reutilizarse; si faltan, registrar esa limitación y no sustituirlos por viñetas originales sin pedido expreso.
+6. Incorporar imágenes aportadas solo cuando estén adjuntas y puedan reutilizarse; si faltan, registrar la limitación en vez de inventar material atribuido a la clase.
 
 ### Próximos temas
 
-La próxima entrega debe comenzar con la presentación y notas de la Clase 3; no se completan por inferencia las notas parciales del apéndice.
+La siguiente entrega deberá continuar con la clase posterior a la Clase 5, en el **Volumen 03**, comenzando en la **página global 40**. No completar por inferencia los apuntes parciales del apéndice ni trasladar contenido de volúmenes anteriores.

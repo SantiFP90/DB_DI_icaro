@@ -558,12 +558,13 @@ def make_cover(
     entries: list[tuple[int, str, int]],
     volume_label: str,
     edition_date: str,
+    cover_subtitle: str,
 ) -> None:
     story.extend(
         [
             Spacer(1, 34 * mm),
             Paragraph("DATA ENGINEERING", styles["CoverTitle"]),
-            Paragraph("Fundamentos, pipelines y arquitecturas de datos", styles["CoverSubtitle"]),
+            Paragraph(html.escape(cover_subtitle), styles["CoverSubtitle"]),
             Spacer(1, 6 * mm),
         ]
     )
@@ -572,9 +573,9 @@ def make_cover(
             [
                 Paragraph(
                     f"<b>{html.escape(volume_label)}</b><br/><br/>"
-                    "Clases 1 y 2 · Herramientas en la nube<br/>"
-                    "Apéndice de modelado dimensional<br/><br/>"
-                    "Apuntes de estudio · ICARO · Azure",
+                    "Apuntes de estudio<br/>"
+                    "Curso de Data Engineering en Azure<br/><br/>"
+                    "ICARO",
                     styles["BookBody"],
                 )
             ]
@@ -673,6 +674,8 @@ def make_story(
         source,
     )
     edition_date = edition_match.group(1).strip() if edition_match else ""
+    subtitle_match = re.search(r"^##\s+(.+)$", source, re.MULTILINE)
+    cover_subtitle = subtitle_match.group(1).strip() if subtitle_match else ""
     fragment = markdown.markdown(
         source,
         extensions=["tables", "fenced_code", "sane_lists", "toc"],
@@ -681,7 +684,7 @@ def make_story(
     parser.feed(fragment)
 
     story: list = []
-    make_cover(story, entries, volume_label, edition_date)
+    make_cover(story, entries, volume_label, edition_date, cover_subtitle)
     skip_title = True
     skip_subtitle = True
     skip_metadata = 2
